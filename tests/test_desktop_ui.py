@@ -82,6 +82,14 @@ class DesktopUiTests(unittest.TestCase):
         for key, value in expected.items():
             self.assertIn(f'"{key}": "{value}"', html)
 
+    def test_home_grid_balances_columns_and_expands_log(self) -> None:
+        html = HTML.read_text(encoding="utf-8")
+        css = re.search(r"<style>(.*?)</style>", html, re.DOTALL).group(1)
+        self.assertRegex(css, r'#tab-home \.grid-2\s*\{[^}]*"capture log"\s+"battle log"\s+"data files"')
+        self.assertRegex(css, r"\.log-card\s*\{[^}]*display:\s*flex")
+        self.assertRegex(css, r"\.log-card \.log-box\s*\{[^}]*flex:\s*1")
+        self.assertIn('class="card log-card"', html)
+
 
 if __name__ == "__main__":
     unittest.main()
