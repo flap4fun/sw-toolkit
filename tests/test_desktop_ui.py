@@ -62,6 +62,26 @@ class DesktopUiTests(unittest.TestCase):
         self.assertNotIn('id="tab-sim"', html)
         self.assertNotIn("/api/simulate/", html)
 
+    def test_header_and_primary_grid_are_wrap_safe(self) -> None:
+        html = HTML.read_text(encoding="utf-8")
+        css = re.search(r"<style>(.*?)</style>", html, re.DOTALL).group(1)
+        self.assertRegex(css, r'header\s*\{[^}]*grid-template-areas:\s*"brand actions"\s+"tabs tabs"')
+        self.assertRegex(css, r"\.tabs\s*\{[^}]*flex-wrap:\s*nowrap")
+        self.assertRegex(css, r"\.tab-btn\s*\{[^}]*white-space:\s*nowrap")
+        self.assertRegex(css, r"\.grid-2\s*\{[^}]*minmax\(360px,\s*420px\)")
+
+    def test_english_tab_labels_are_compact(self) -> None:
+        html = HTML.read_text(encoding="utf-8")
+        expected = {
+            "1. 一键抓包导出": "1. Steam Capture",
+            "2. 魔灵图鉴": "2. Monster Codex",
+            "3. 符文管理": "3. Rune Inventory",
+            "4. 单魔灵精算": "4. Single Optimizer",
+            "5. 地下城配装": "5. Dungeon Loadouts",
+        }
+        for key, value in expected.items():
+            self.assertIn(f'"{key}": "{value}"', html)
+
 
 if __name__ == "__main__":
     unittest.main()

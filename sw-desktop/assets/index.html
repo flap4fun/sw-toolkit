@@ -13,16 +13,22 @@
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
   header {
-    display: flex; align-items: center; justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand actions" "tabs tabs";
+    align-items: center;
+    gap: 10px 16px;
     padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
     position: sticky; top: 0; z-index: 30;
   }
-  .brand { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-  .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(79,140,255,.16); color: #93c5fd; }
+  .brand { grid-area: brand; min-width: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header > .row { grid-area: actions; margin-left: auto; flex-wrap: nowrap; }
+  .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(79,140,255,.16); color: #93c5fd; white-space: nowrap; }
   .pill-ok { background: rgba(16,185,129,.18); color: #6ee7b7; }
   .pill-warn { background: rgba(245,158,11,.18); color: #fcd34d; }
-  .tabs { display: flex; gap: 6px; }
+  .tabs { grid-area: tabs; display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
   .tab-btn {
+    flex: 0 0 auto; white-space: nowrap;
     background: transparent; color: var(--muted); border: 1px solid transparent;
     padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
   }
@@ -30,10 +36,10 @@
   .wrap { max-width: 1460px; margin: 0 auto; padding: 16px 20px; }
   .section { display: none; }
   .section.active { display: block; }
-  .grid-2 { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+  .grid-2 { display: grid; grid-template-columns: minmax(360px, 420px) minmax(0, 1fr); gap: 16px; align-items: start; }
   .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 15px 17px; margin-bottom: 14px; }
-  .card h3 { margin: 0 0 11px 0; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 7px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .card h3 { margin: 0 0 11px 0; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 7px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .btn:hover { filter: brightness(1.1); }
   .btn:disabled { opacity: .6; cursor: default; filter: none; }
   .btn-sec { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
@@ -50,7 +56,7 @@
   .bonus-panel { border: 1px solid var(--border); border-radius: 8px; padding: 9px; margin-bottom: 10px; background: rgba(79,140,255,.04); }
   .bonus-title { font-size: 11.5px; color: #93c5fd; font-weight: 700; margin-bottom: 7px; display: flex; justify-content: space-between; gap: 8px; }
   .bonus-note { font-size: 10.5px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
-  .plan-layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  .plan-layout { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
   .plan-list { max-height: 720px; overflow-y: auto; padding-right: 3px; }
   .plan-item { border: 1px solid var(--border); border-radius: 9px; padding: 10px 11px; margin-bottom: 8px; background: #101520; cursor: pointer; }
   .plan-item:hover, .plan-item.active { border-color: var(--accent); background: rgba(79,140,255,.08); }
@@ -63,7 +69,7 @@
   .plan-gear-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 9px; }
   .plan-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .plan-message { min-height: 20px; margin-top: 8px; font-size: 11.5px; }
-  @media (max-width: 1100px) { .plan-layout { grid-template-columns: 1fr; } .plan-list { max-height: 280px; } }
+  @media (max-width: 1100px) { .grid-2 { grid-template-columns: 1fr; } .plan-layout { grid-template-columns: 1fr; } .plan-list { max-height: 280px; } }
   .chips { display: flex; flex-wrap: wrap; gap: 5px; }
   .chip { padding: 4px 8px; border-radius: 6px; font-size: 11.5px; cursor: pointer; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); user-select: none; }
   .chip.selected { background: rgba(79,140,255,.24); border-color: var(--accent); color: #fff; }
@@ -101,7 +107,7 @@
   .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
   .page-head h2 { font-size: 19px; margin: 0 0 5px; }
   .page-head p { color: var(--muted); margin: 0; font-size: 12px; line-height: 1.6; }
-  .filters { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(5, minmax(100px, 1fr)); gap: 9px; align-items: end; }
+  .filters { display: grid; grid-template-columns: minmax(240px, 2fr) repeat(5, minmax(130px, 1fr)); gap: 9px; align-items: end; }
   .filter-wide { grid-column: span 2; }
   .filter-actions { display: flex; gap: 7px; align-items: center; }
   .table-scroll { overflow-x: auto; }
@@ -109,7 +115,7 @@
   .clickable-row:hover { background: rgba(79,140,255,.07); }
   .clickable-row.selected { background: rgba(79,140,255,.12); box-shadow: inset 3px 0 var(--accent); }
   .empty-cell { text-align: center; padding: 28px 10px; color: var(--muted); }
-  .rune-inventory-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+  .rune-inventory-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); gap: 14px; align-items: start; }
   .rune-detail { position: sticky; top: 76px; }
   .rune-detail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
   .rune-visual { background: linear-gradient(135deg, #182236, #101520); border: 1px solid var(--border); border-radius: 10px; padding: 13px; margin-bottom: 11px; }
@@ -130,8 +136,9 @@
   .base-stat strong { display: block; font-size: 16px; margin-top: 3px; }
   .slot-chips { display: flex; gap: 5px; flex-wrap: wrap; }
   .slot-chips .chip { min-width: 38px; text-align: center; }
-  @media (max-width: 1250px) { .filters { grid-template-columns: repeat(4, minmax(110px, 1fr)); } .filter-wide { grid-column: span 2; } .rune-inventory-layout { grid-template-columns: 1fr; } .rune-detail { position: static; } }
-  @media (max-width: 760px) { .filters { grid-template-columns: repeat(2, 1fr); } .filter-wide { grid-column: span 2; } .monster-detail-grid { grid-template-columns: 1fr; } header { align-items: flex-start; gap: 10px; flex-direction: column; } .tabs { flex-wrap: wrap; } }
+  @media (max-width: 1250px) { .filters { grid-template-columns: repeat(4, minmax(130px, 1fr)); } .filter-wide { grid-column: span 2; } .rune-inventory-layout { grid-template-columns: 1fr; } .rune-detail { position: static; } }
+  @media (max-width: 900px) { header { grid-template-columns: 1fr; grid-template-areas: "brand" "actions" "tabs"; } header > .row { margin-left: 0; } }
+  @media (max-width: 760px) { .filters { grid-template-columns: repeat(2, 1fr); } .filter-wide { grid-column: span 2; } .monster-detail-grid { grid-template-columns: 1fr; } .tabs { flex-wrap: nowrap; } }
 </style>
 </head>
 <body>
@@ -475,7 +482,7 @@ const I18N = {
   "例如：巨人稳定手动队": "e.g. Reliable Giants manual team",
   "队伍最多 6 只魔灵": "A team can have at most 6 monsters",
   "boss_nuker": "Boss Nuker",
-  "1. 一键抓包导出": "1. Steam Export",
+  "1. 一键抓包导出": "1. Steam Capture",
   "① 一键安装根证书": "① Install Root Certificate",
   "等待启动抓包...": "Waiting for capture to start...",
   "已拥有 + 封印所": "Owned + shrine",
@@ -495,7 +502,7 @@ const I18N = {
   "atb_boost": "ATK Bar Booster",
   "def_break": "DEF Breaker",
   "魔灵召唤桌面助手": "Summoners War Desktop Assistant",
-  "4. 单魔灵精算": "4. Single Monster Optimizer",
+  "4. 单魔灵精算": "4. Single Optimizer",
   "5. 地下城配装": "5. Dungeon Loadouts",
   "清理 hosts": "Clean hosts",
   "开始保存战斗报文": "Start Battle Capture",
@@ -806,6 +813,7 @@ function applyLanguage() {
   const toggle = document.getElementById('languageToggle'); if (toggle) toggle.textContent = lh(LANG === 'en' ? 'EN / 中文' : '中文 / EN');
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = lh(t(el.dataset.i18n)); });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  updateAccountBadge();
   if (STATUS) refreshStatus();
   if (ACCOUNT) { populateCatalogFilters(); renderMonsterCodex(); renderRuneManager(); populateSingleSelect(); renderSetChips(); }
   if (DUNGEONS.length) { populatePlanDungeonSelects(); renderPlanList(); }
@@ -825,6 +833,12 @@ function runePrefix(r) { return LANG === 'zh' ? (r.zh_prefix || r.prefix) : r.pr
 function gearKind(g) { return LANG === 'zh' ? (g.zh_kind || g.kind) : g.kind; }
 function gearEffectLabel(e) { return LANG === 'zh' ? (e.zh_label || e.label) : e.label; }
 function dungeonName(id, fallback) { const zh = {giants_b10:'巨人地下城 B10',dragon_b10:'龙之地下城 B10',necropolis_b10:'死亡地下城 B10',rift_beast:'精灵地下城',spiritual_realm:'深渊',dimensional_raid:'次元突袭',tartarus_labyrinth:'塔尔塔罗斯迷宫'}; if (LANG === 'zh') return zh[id] || fallback || id; return ({giants_b10:"Giants Keep B10",dragon_b10:"Dragon's Lair B10",necropolis_b10:'Necropolis B10',rift_beast:'Rift Beast',spiritual_realm:'Abyss',dimensional_raid:'Dimensional Raid',tartarus_labyrinth:'Tartarus Labyrinth'}[id] || fallback || id); }
+function updateAccountBadge() {
+  const badge = document.getElementById('accBadge');
+  if (!badge || !ACCOUNT) return;
+  const s = ACCOUNT.summary;
+  badge.textContent = lh(`${s.wizard_name} · ${s.monster_count}魔灵 / ${s.rune_count}符文`);
+}
 let STATUS = null;
 let ACCOUNT = null;
 let SELECTED_SETS = [];
@@ -1537,8 +1551,7 @@ async function uploadJson(file) {
 async function loadAccount() {
   try {
     ACCOUNT = await api('/api/account');
-    const s = ACCOUNT.summary;
-    document.getElementById('accBadge').textContent = lh(`${s.wizard_name} · ${s.monster_count}魔灵 / ${s.rune_count}符文`);
+    updateAccountBadge();
     populateCatalogFilters();
     renderMonsterCodex();
     renderRuneManager();
