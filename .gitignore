@@ -11,20 +11,20 @@ __pycache__/
 sw-desktop/target/
 
 # Local account data, certificates, caches, and runtime profiles
+runtime/
 data/*
-!data/zh-CN-glossary.json
 certs/
 cache/
 *.WebView2/
+.sw-toolkit-migration-*/
 sw-toolkit.config.json
 portable.flag
 *.tmp
 *.json.tmp
 
-# Personal agent workspace and account-specific guides
+# Personal agent workspace and local-only guides
 .agents/
-docs/*
-!docs/官方中文译名表.md
+docs/local/
 
 # Binaries and local packages
 *.exe

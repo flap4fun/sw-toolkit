@@ -58,13 +58,13 @@ The desktop app is the primary interface. An earlier Python/FastAPI rune optimiz
 
    The executable is written to `sw-desktop/target/release/sw-desktop.exe`.
 
-2. Run `sw-desktop.exe`. Accept the Windows elevation prompt when requested; capture requires administrator privileges.
+2. Run `sw-desktop\target\release\sw-desktop.exe`. Accept the Windows elevation prompt when requested; capture requires administrator privileges.
 3. In the capture section, install the local root certificate and start the Steam capture proxy. Review the built-in diagnostics if port 443, hosts entries, or DNS forwarding look wrong.
 4. Launch the Steam version of Summoners War and log in. The app imports the account snapshot and applies live updates.
 5. Open the battle capture section and choose **Capture next battle** or **Continuous capture** when you need battle logs.
 6. Stop capture before exiting. Stopping the proxy or closing the app restores the managed hosts entries. If the app exited unexpectedly, use **Clean hosts** to remove leftover `qpyou.cn` redirects.
 
-The repository also includes `1_install_cert.bat`, `2_start_exporter.bat`, and `clean_hosts.bat` as elevated Windows helper launchers for the legacy Python capture tools. The desktop app provides the recommended, integrated workflow.
+The repository also includes elevated Windows helper launchers under [`scripts/windows/`](scripts/windows/) for the legacy Python capture tools. The desktop app provides the recommended, integrated workflow.
 
 ### If capture does not connect
 
@@ -79,9 +79,10 @@ The desktop app resolves its working directory in this order:
 
 | Mode | Location |
 | --- | --- |
-| Installed (default) | `%LOCALAPPDATA%\SW-Toolkit\` |
-| Portable | The executable directory, when `data\` or `portable.flag` exists beside the executable |
+| Environment override | `SW_TOOLKIT_DATA_DIR` |
 | Custom | The absolute path configured in the desktop app's data directory settings |
+| Portable | `runtime\` beside the executable when present; legacy `data\` or `portable.flag` layouts remain supported |
+| Installed (default) | `%LOCALAPPDATA%\SW-Toolkit\` |
 
 Within the working directory:
 
@@ -96,23 +97,25 @@ Within the working directory:
 | `cache/icons/` | Cached monster icons |
 | `sw-toolkit.config.json` | Portable-mode configuration (only in portable mode) |
 
-Installed-mode configuration is stored at `%APPDATA%\SW-Toolkit\config.json`. A custom directory can be copied or moved while capture is stopped; restart the app after changing it.
+Installed-mode configuration is stored at `%APPDATA%\SW-Toolkit\config.json`. A custom directory can be copied or moved while capture is stopped; restart the app after changing it. Data-directory migration is staged and validated before commit, does not overwrite non-empty targets, and skips the rebuildable icon cache.
+
+Shared tracked reference data lives under [`assets/`](assets/), separate from runtime account data. The legacy Python tools default to the repository-local `runtime/` directory and accept the same `SW_TOOLKIT_DATA_DIR` override.
 
 Account snapshots and battle captures may contain sensitive game-account data. Keep backups private and do not publish them. The repository ignores local data, certificates, caches, executables, and environment files.
 
 ## Legacy Web optimizer
 
-The earlier Web optimizer is still available in [`web/`](web/) and [`optimizer/`](optimizer/). It supports single-monster optimization, multi-monster joint optimization without rune conflicts, and a built-in demo account. It does **not** include capture, live sync, the codex, rune management, or dungeon loadouts.
+The earlier Web optimizer is still available under [`legacy/web/`](legacy/web/) and [`legacy/optimizer/`](legacy/optimizer/). It supports single-monster optimization, multi-monster joint optimization without rune conflicts, and a built-in demo account. It does **not** include capture, live sync, the codex, rune management, or dungeon loadouts.
 
 To run it on Windows:
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m uvicorn web.server:app --host 127.0.0.1 --port 18765
+.venv\Scripts\python.exe -m uvicorn legacy.web.server:app --host 127.0.0.1 --port 18765
 ```
 
-Open <http://127.0.0.1:18765>. Alternatively, run [`3_start_optimizer.bat`](3_start_optimizer.bat), which opens the browser and starts the server using `.venv` when available. Python 3.10 or newer is required.
+Open <http://127.0.0.1:18765>. Alternatively, run [`scripts/windows/3_start_optimizer.bat`](scripts/windows/3_start_optimizer.bat), which opens the browser and starts the server using `.venv` when available. Python 3.10 or newer is required.
 
 ## Development
 
@@ -124,7 +127,7 @@ cargo test --manifest-path sw-desktop/Cargo.toml
 cargo run --manifest-path sw-desktop/Cargo.toml
 ```
 
-The desktop UI is embedded in the executable from [`sw-desktop/assets/index.html`](sw-desktop/assets/index.html). The embedded local API binds to an ephemeral loopback port, validates Host/Origin headers, and requires a per-launch token for account and control endpoints.
+The desktop UI is embedded in the executable from [`sw-desktop/assets/index.html`](sw-desktop/assets/index.html). Shared game data is embedded from [`assets/game-data/monsters_db.json`](assets/game-data/monsters_db.json). The embedded local API binds to an ephemeral loopback port, validates Host/Origin headers, and requires a per-launch token for account and control endpoints. See [`docs/architecture.md`](docs/architecture.md) for directory boundaries and data migration behavior.
 
 ### Python tools and tests
 
@@ -132,31 +135,45 @@ The desktop UI is embedded in the executable from [`sw-desktop/assets/index.html
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
-.venv\Scripts\python.exe tests/verify_all.py
+node tests/desktop/test_desktop_i18n.js
+.venv\Scripts\python.exe tests/integration/verify_all.py
 ```
 
-The unit suite covers decryption, optimizer behavior, reconciliation, Web security, and desktop UI regressions. `tests/verify_all.py` is an end-to-end verification script that also generates local test certificates in `certs/`.
+The unit suite covers decryption, optimizer behavior, reconciliation, Web security, and desktop UI regressions. `tests/integration/verify_all.py` is an end-to-end verification script that also generates local test certificates in the configured runtime directory.
 
 ### Offline helper scripts
 
-[`scripts/`](scripts/) contains optional utilities for monitoring client file writes, decrypting captured logs, parsing local game tables, analyzing battle artifacts, and reconciling snapshots against battle results. These are offline analysis tools and do not modify game data.
+[`scripts/`](scripts/) contains optional utilities grouped by purpose: `windows/` for elevated launchers, `capture/` for monitoring and log decryption, `data/` for shared game-data generation, and `analysis/` for offline battle-artifact analysis. These tools do not automate gameplay.
 
 ## Project structure
 
 ```text
 sw-toolkit/
 ├── sw-desktop/
-│   ├── assets/          # Embedded desktop UI and bundled monster data
-│   └── src/             # Rust desktop app, capture, sync, models, optimizer
-├── exporter/            # Legacy Python HTTPS capture and certificate tools
-├── optimizer/           # Legacy Python rune optimizer
-├── web/                 # Legacy FastAPI optimizer server and UI
-├── scripts/             # Offline analysis and Windows helper scripts
-├── tests/               # Python regression and verification scripts
-├── docs/                # Reference material and Chinese glossary
-├── data/                # Ignored local account data (glossary is tracked)
-├── certs/               # Ignored generated certificates and private keys
-├── cache/               # Ignored cached assets
+│   ├── assets/          # Embedded desktop UI
+│   └── src/             # Rust desktop app, capture, sync, paths, models, optimizer
+├── assets/              # Shared tracked game data and reference resources
+│   ├── game-data/
+│   └── reference/
+├── legacy/              # Optional Python tools
+│   ├── exporter/
+│   ├── optimizer/
+│   └── web/
+├── scripts/
+│   ├── windows/         # Elevated bat / PowerShell launchers
+│   ├── capture/         # Monitoring, decryption, snapshot reconciliation
+│   ├── data/            # Shared game-data generation
+│   └── analysis/        # Offline battle-artifact analysis
+├── tests/
+│   ├── desktop/
+│   ├── legacy_py/
+│   ├── integration/
+│   └── fixtures/
+├── docs/                # Tracked documentation only
+├── runtime/             # Ignored local data, certs, cache, and reports
+├── data/                # Ignored legacy local account data
+├── certs/               # Ignored legacy generated certificates
+├── cache/               # Ignored legacy cached assets
 ├── README.md
 ├── LICENSE
 └── requirements.txt     # Python dependencies for legacy tools and tests

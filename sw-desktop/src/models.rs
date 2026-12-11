@@ -12,7 +12,7 @@ use crate::constants::{
     INTANGIBLE_SET_ID,
 };
 
-static MONSTERS_DB_RAW: &str = include_str!("../assets/monsters_db.json");
+static MONSTERS_DB_RAW: &str = include_str!("../../assets/game-data/monsters_db.json");
 static MONSTERS_DB: OnceLock<HashMap<i64, MonsterDbEntry>> = OnceLock::new();
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

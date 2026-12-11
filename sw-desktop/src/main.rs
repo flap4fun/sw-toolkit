@@ -6,9 +6,10 @@ mod exporter;
 mod live_sync;
 mod models;
 mod optimizer;
+mod paths;
 
 use std::collections::{HashMap, HashSet};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, RwLock};
@@ -41,6 +42,10 @@ use crate::models::{
     compute_build_stats, load_account_file, parse_account_value, AccountData, AccountSummary,
 };
 use crate::optimizer::{optimize_multi, optimize_single, MultiOptimizeItem, OptimizeRequest};
+use crate::paths::{
+    cleanup_migrated_work_data, migrate_work_data, paths_equal, paths_overlap, resolve_work_dirs,
+    rollback_migration, write_config, AppConfig,
+};
 
 static INDEX_HTML: &str = include_str!("../assets/index.html");
 const API_TOKEN_PLACEHOLDER: &str = "__SW_API_TOKEN__";
@@ -108,25 +113,6 @@ struct AppState {
     exporter: Arc<ExporterController>,
     http_client: reqwest::Client,
     file_validation_cache: FileValidationCache,
-}
-
-const APP_DIR_NAME: &str = "SW-Toolkit";
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-struct AppConfig {
-    #[serde(default)]
-    data_dir: Option<PathBuf>,
-}
-
-#[derive(Debug, Clone)]
-struct ResolvedWorkDirs {
-    root: PathBuf,
-    data: PathBuf,
-    certs: PathBuf,
-    icons: PathBuf,
-    config_path: PathBuf,
-    default_root: PathBuf,
-    mode: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -212,217 +198,6 @@ fn account_uses_file(account: &AccountData, filename: &str) -> bool {
         .file_name()
         .map(|n| n.to_string_lossy().eq_ignore_ascii_case(filename))
         .unwrap_or(false)
-}
-
-fn executable_dir() -> PathBuf {
-    std::env::current_exe()
-        .ok()
-        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
-        .unwrap_or_else(|| PathBuf::from("."))
-}
-
-fn installed_default_root() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| executable_dir())
-        .join(APP_DIR_NAME)
-}
-
-fn is_portable_mode(exe_dir: &Path) -> bool {
-    exe_dir.join("data").exists() || exe_dir.join("portable.flag").exists()
-}
-
-fn config_path_for_mode(exe_dir: &Path, portable: bool) -> PathBuf {
-    if portable {
-        exe_dir.join("sw-toolkit.config.json")
-    } else {
-        std::env::var_os("APPDATA")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| exe_dir.to_path_buf())
-            .join(APP_DIR_NAME)
-            .join("config.json")
-    }
-}
-
-fn read_config(path: &Path) -> AppConfig {
-    std::fs::read_to_string(path)
-        .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default()
-}
-
-fn write_config(path: &Path, config: &AppConfig) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("创建配置目录失败: {e}"))?;
-    }
-    let text = serde_json::to_string_pretty(config).map_err(|e| format!("序列化配置失败: {e}"))?;
-    crate::exporter::write_file_atomic(path, text.as_bytes())
-        .map_err(|e| format!("保存配置失败: {e}"))
-}
-
-fn ensure_work_subdirs(root: &Path) -> Result<(PathBuf, PathBuf, PathBuf), String> {
-    let data = root.join("data");
-    let certs = root.join("certs");
-    let icons = root.join("cache").join("icons");
-    std::fs::create_dir_all(&data).map_err(|e| format!("创建数据目录失败: {e}"))?;
-    std::fs::create_dir_all(&certs).map_err(|e| format!("创建证书目录失败: {e}"))?;
-    std::fs::create_dir_all(&icons).map_err(|e| format!("创建缓存目录失败: {e}"))?;
-    Ok((data, certs, icons))
-}
-
-fn resolve_work_dirs() -> ResolvedWorkDirs {
-    let exe_dir = executable_dir();
-    let portable = is_portable_mode(&exe_dir);
-    let config_path = config_path_for_mode(&exe_dir, portable);
-    let config = read_config(&config_path);
-    let default_root = if portable {
-        exe_dir.clone()
-    } else {
-        installed_default_root()
-    };
-    let (root, mode) = match config.data_dir.filter(|p| !p.as_os_str().is_empty()) {
-        Some(custom) => (custom, "custom".to_string()),
-        None => (
-            default_root.clone(),
-            if portable { "portable" } else { "installed" }.to_string(),
-        ),
-    };
-    let (data, certs, icons) = ensure_work_subdirs(&root)
-        .unwrap_or_else(|e| panic!("无法初始化数据目录 {}: {e}", root.display()));
-    ResolvedWorkDirs {
-        root,
-        data,
-        certs,
-        icons,
-        config_path,
-        default_root,
-        mode,
-    }
-}
-
-fn normalized_path(path: &Path) -> PathBuf {
-    let absolute = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        std::env::current_dir()
-            .unwrap_or_else(|_| PathBuf::from("."))
-            .join(path)
-    };
-    let mut normalized = PathBuf::new();
-    for component in absolute.components() {
-        match component {
-            Component::Prefix(prefix) => normalized.push(prefix.as_os_str()),
-            Component::RootDir => normalized.push(component.as_os_str()),
-            Component::CurDir => {}
-            Component::ParentDir => {
-                normalized.pop();
-            }
-            Component::Normal(name) => {
-                normalized.push(name);
-                if let Ok(canonical) = std::fs::canonicalize(&normalized) {
-                    normalized = canonical;
-                }
-            }
-        }
-    }
-    normalized
-}
-
-fn os_str_eq(a: &std::ffi::OsStr, b: &std::ffi::OsStr) -> bool {
-    #[cfg(windows)]
-    {
-        a.to_string_lossy()
-            .eq_ignore_ascii_case(&b.to_string_lossy())
-    }
-    #[cfg(not(windows))]
-    {
-        a == b
-    }
-}
-
-fn path_components_equal(a: Component<'_>, b: Component<'_>) -> bool {
-    match (a, b) {
-        (Component::Prefix(a), Component::Prefix(b)) => os_str_eq(a.as_os_str(), b.as_os_str()),
-        (Component::RootDir, Component::RootDir)
-        | (Component::CurDir, Component::CurDir)
-        | (Component::ParentDir, Component::ParentDir) => true,
-        (Component::Normal(a), Component::Normal(b)) => os_str_eq(a, b),
-        _ => false,
-    }
-}
-
-fn path_starts_with(path: &Path, base: &Path) -> bool {
-    let mut path_components = path.components();
-    for base_component in base.components() {
-        if !path_components
-            .next()
-            .map(|component| path_components_equal(component, base_component))
-            .unwrap_or(false)
-        {
-            return false;
-        }
-    }
-    true
-}
-
-fn paths_overlap(a: &Path, b: &Path) -> bool {
-    let a = normalized_path(a);
-    let b = normalized_path(b);
-    path_starts_with(&a, &b) || path_starts_with(&b, &a)
-}
-
-fn paths_equal(a: &Path, b: &Path) -> bool {
-    let a = normalized_path(a);
-    let b = normalized_path(b);
-    path_starts_with(&a, &b) && path_starts_with(&b, &a)
-}
-
-fn copy_dir_contents(src: &Path, dst: &Path) -> Result<(), String> {
-    if !src.exists() {
-        return Ok(());
-    }
-    std::fs::create_dir_all(dst).map_err(|e| format!("创建目标目录失败: {e}"))?;
-    let entries = std::fs::read_dir(src).map_err(|e| format!("读取目录失败: {e}"))?;
-    for entry in entries {
-        let entry = entry.map_err(|e| format!("读取目录项失败: {e}"))?;
-        let src_path = entry.path();
-        let dst_path = dst.join(entry.file_name());
-        let file_type = entry
-            .file_type()
-            .map_err(|e| format!("读取文件类型失败: {e}"))?;
-        if file_type.is_dir() {
-            copy_dir_contents(&src_path, &dst_path)?;
-        } else if file_type.is_file() {
-            std::fs::copy(&src_path, &dst_path)
-                .map_err(|e| format!("复制文件失败 {}: {e}", src_path.display()))?;
-        }
-    }
-    Ok(())
-}
-
-fn migrate_work_data(source_root: &Path, target_root: &Path, mode: &str) -> Result<(), String> {
-    if mode != "copy" && mode != "move" {
-        return Err("迁移模式只能是 copy 或 move".to_string());
-    }
-    let source_root = normalized_path(source_root);
-    let target_root = normalized_path(target_root);
-    if paths_equal(&source_root, &target_root) {
-        return Ok(());
-    }
-    if paths_overlap(&source_root, &target_root) {
-        return Err("新数据目录不能与当前数据目录互相包含".to_string());
-    }
-    std::fs::create_dir_all(&target_root).map_err(|e| format!("创建目标目录失败: {e}"))?;
-    for subdir in ["data", "certs", "cache"] {
-        let src = source_root.join(subdir);
-        let dst = target_root.join(subdir);
-        copy_dir_contents(&src, &dst)?;
-        if mode == "move" && src.exists() {
-            std::fs::remove_dir_all(&src)
-                .map_err(|e| format!("移动目录失败 {}: {e}", src.display()))?;
-        }
-    }
-    Ok(())
 }
 
 fn render_index(api_token: &str) -> Html<String> {
@@ -555,16 +330,16 @@ async fn api_set_data_dir(
         migrate_work_data(&source, &target_for_migration, &mode)
     })
     .await;
-    match migration {
-        Ok(Ok(())) => {}
-        Ok(Err(e)) => return (StatusCode::BAD_REQUEST, Json(json!({"detail": e}))),
-        Err(e) => {
+    let migration_result = match migration {
+        Ok(Ok(result)) => result,
+        Ok(Err(error)) => return (StatusCode::BAD_REQUEST, Json(json!({"detail": error}))),
+        Err(error) => {
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"detail": format!("迁移数据失败: {e}")})),
+                Json(json!({"detail": format!("迁移数据失败: {error}")})),
             )
         }
-    }
+    };
     let config = if paths_equal(&target, &state.default_root) {
         AppConfig::default()
     } else {
@@ -572,10 +347,21 @@ async fn api_set_data_dir(
             data_dir: Some(target.clone()),
         }
     };
-    if let Err(e) = write_config(&state.config_path, &config) {
+    if let Err(error) = write_config(&state.config_path, &config) {
+        let rollback = rollback_migration(&migration_result);
+        let detail = match rollback {
+            Ok(()) => error,
+            Err(rollback_error) => format!("{error}；回滚失败: {rollback_error}"),
+        };
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({"detail": e})),
+            Json(json!({"detail": detail})),
+        );
+    }
+    if let Err(error) = cleanup_migrated_work_data(&migration_result) {
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"detail": format!("配置已更新，但清理旧数据失败: {error}")})),
         );
     }
     (
@@ -880,10 +666,10 @@ async fn api_upload(
                     Ok(acc) => acc,
                     Err(e) => return (StatusCode::BAD_REQUEST, Json(json!({"detail": e}))),
                 };
-                if let Err(e) = std::fs::write(&save_path, &bytes) {
+                if let Err(error) = crate::exporter::write_file_atomic(&save_path, &bytes) {
                     return (
                         StatusCode::INTERNAL_SERVER_ERROR,
-                        Json(json!({"detail": format!("保存文件失败: {e}")})),
+                        Json(json!({"detail": format!("保存文件失败: {error}")})),
                     );
                 }
                 if let Ok(mut guard) = state.file_validation_cache.lock() {
@@ -1655,7 +1441,7 @@ mod tests {
             },
         )
         .unwrap();
-        let loaded = read_config(&path);
+        let loaded = crate::paths::read_config(&path);
         assert_eq!(loaded.data_dir, Some(custom));
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -1774,44 +1560,6 @@ mod tests {
             std::fs::read(source.join("data").join("latest.json")).unwrap(),
             b"{}"
         );
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn migration_copies_and_moves_work_directories() {
-        let dir = std::env::temp_dir().join(format!(
-            "sw-desktop-migrate-test-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        let source = dir.join("source");
-        let copy_target = dir.join("copy");
-        let move_target = dir.join("move");
-        std::fs::create_dir_all(source.join("data")).unwrap();
-        std::fs::create_dir_all(source.join("certs")).unwrap();
-        std::fs::create_dir_all(source.join("cache").join("icons")).unwrap();
-        std::fs::write(source.join("data").join("latest.json"), b"{}").unwrap();
-        std::fs::write(source.join("certs").join("cert.pem"), b"cert").unwrap();
-        std::fs::write(source.join("cache").join("icons").join("a.png"), b"icon").unwrap();
-
-        migrate_work_data(&source, &copy_target, "copy").unwrap();
-        assert!(copy_target.join("data").join("latest.json").exists());
-        assert!(copy_target.join("certs").join("cert.pem").exists());
-        assert!(copy_target
-            .join("cache")
-            .join("icons")
-            .join("a.png")
-            .exists());
-        assert!(source.join("data").join("latest.json").exists());
-
-        migrate_work_data(&source, &move_target, "move").unwrap();
-        assert!(move_target.join("data").join("latest.json").exists());
-        assert!(!source.join("data").exists());
-        assert!(!source.join("certs").exists());
-        assert!(!source.join("cache").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

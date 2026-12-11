@@ -211,12 +211,8 @@ pub fn save_plans(path: &Path, plans: &[DungeonPlan]) -> Result<(), String> {
         let backup = path.with_extension("json.bak");
         fs::copy(path, &backup).map_err(|e| format!("备份旧配装方案失败: {e}"))?;
     }
-    let temp = path.with_extension("json.tmp");
-    fs::write(&temp, text).map_err(|e| format!("写入配装方案失败: {e}"))?;
-    if path.exists() {
-        fs::remove_file(path).map_err(|e| format!("替换旧配装方案失败: {e}"))?;
-    }
-    fs::rename(&temp, path).map_err(|e| format!("保存配装方案失败: {e}"))
+    crate::exporter::write_file_atomic(path, text.as_bytes())
+        .map_err(|e| format!("保存配装方案失败: {e}"))
 }
 
 #[cfg(test)]
