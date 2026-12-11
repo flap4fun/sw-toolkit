@@ -90,6 +90,21 @@ class DesktopUiTests(unittest.TestCase):
         self.assertRegex(css, r"\.log-card \.log-box\s*\{[^}]*flex:\s*1")
         self.assertIn('class="card log-card"', html)
 
+    def test_secondary_pages_balance_empty_states(self) -> None:
+        html = HTML.read_text(encoding="utf-8")
+        css = re.search(r"<style>(.*?)</style>", html, re.DOTALL).group(1)
+        self.assertRegex(css, r"\.optimizer-layout\s*\{[^}]*align-items:\s*stretch")
+        self.assertRegex(css, r"\.optimizer-layout > div:last-child\s*\{[^}]*display:\s*flex")
+        self.assertRegex(css, r"\.optimizer-results #singleResultsBox\s*\{[^}]*min-height:\s*360px")
+        self.assertRegex(css, r"#tab-dungeons \.plan-layout > \.card:first-child\s*\{[^}]*position:\s*sticky")
+        self.assertIn('class="grid-2 optimizer-layout"', html)
+        self.assertIn('class="card optimizer-results"', html)
+
+    def test_plan_member_notes_placeholder_is_quoted(self) -> None:
+        html = HTML.read_text(encoding="utf-8")
+        self.assertIn('placeholder="${esc(t(\'速度、技能要求、出手顺序等\'))}"', html)
+        self.assertNotIn("placeholder=t('速度、技能要求、出手顺序等')", html)
+
 
 if __name__ == "__main__":
     unittest.main()

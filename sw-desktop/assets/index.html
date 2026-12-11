@@ -49,6 +49,12 @@
   #tab-home .grid-2 > div:first-child > .card:nth-child(3) { grid-area: files; }
   #tab-home .grid-2 > div:first-child > .card:nth-child(4) { grid-area: data; }
   #tab-home .grid-2 > div:last-child > .card { grid-area: log; }
+  .optimizer-layout { align-items: stretch; }
+  .optimizer-layout > div:last-child { display: flex; }
+  .optimizer-results { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .optimizer-results #singleResultsBox { flex: 1; min-height: 360px; }
+  .optimizer-results #singleResultsBox:not(:has(table)) { display: grid; place-items: center; text-align: center; padding: 24px; }
+  #tab-dungeons .plan-layout > .card:first-child { position: sticky; top: 120px; align-self: start; }
   .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 15px 17px; margin-bottom: 14px; }
   .card h3 { margin: 0 0 11px 0; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 7px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -81,7 +87,7 @@
   .plan-gear-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 9px; }
   .plan-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .plan-message { min-height: 20px; margin-top: 8px; font-size: 11.5px; }
-  @media (max-width: 1100px) { .grid-2 { grid-template-columns: 1fr; } #tab-home .grid-2 { grid-template-columns: 1fr; grid-template-areas: "capture" "battle" "data" "files" "log"; } .plan-layout { grid-template-columns: 1fr; } .plan-list { max-height: 280px; } }
+  @media (max-width: 1100px) { .grid-2 { grid-template-columns: 1fr; } .optimizer-layout { align-items: start; } #tab-home .grid-2 { grid-template-columns: 1fr; grid-template-areas: "capture" "battle" "data" "files" "log"; } .plan-layout { grid-template-columns: 1fr; } #tab-dungeons .plan-layout > .card:first-child { position: static; } .plan-list { max-height: 280px; } }
   .chips { display: flex; flex-wrap: wrap; gap: 5px; }
   .chip { padding: 4px 8px; border-radius: 6px; font-size: 11.5px; cursor: pointer; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); user-select: none; }
   .chip.selected { background: rgba(79,140,255,.24); border-color: var(--accent); color: #fff; }
@@ -309,7 +315,7 @@
 
   <!-- TAB 3: Single Monster Optimizer -->
   <div id="tab-single" class="section">
-    <div class="grid-2">
+    <div class="grid-2 optimizer-layout">
       <div class="card">
         <h3 data-i18n="单魔灵精算约束">单魔灵精算约束</h3>
         <div style="margin-bottom:9px;">
@@ -387,7 +393,7 @@
         <button class="btn" style="width:100%;padding:9px;" onclick="runSingleOptimize()" data-i18n="开始 Rust 极速求解">开始 Rust 极速求解</button>
       </div>
       <div>
-        <div class="card">
+        <div class="card optimizer-results">
           <h3><span data-i18n="最优搭配结果">最优搭配结果</span><span class="muted" id="singleMeta" data-i18n="等待计算...">等待计算...</span></h3>
           <div id="singleResultsBox" class="muted" data-i18n="请在左侧选择魔灵并点击求解。">请在左侧选择魔灵并点击求解。</div>
         </div>
@@ -1115,7 +1121,7 @@ function renderPlanMembers() {
         <div><label>神器</label><select onchange="updatePlanGear(${index}, 'artifact_id', this.value)"><option value="0">无</option>${missingArtifact}${artifactOptions}</select></div>
         <div><label>遗物</label><select onchange="updatePlanGear(${index}, 'relic_id', this.value)"><option value="0">无</option>${missingRelic}${relicOptions}</select></div>
       </div>
-      <div style="margin-top:8px;"><label>该魔灵备注</label><input value="${esc(member.notes)}" placeholder=t('速度、技能要求、出手顺序等') oninput="CURRENT_PLAN.members[${index}].notes = this.value" /></div>
+      <div style="margin-top:8px;"><label>该魔灵备注</label><input value="${esc(member.notes)}" placeholder="${esc(t('速度、技能要求、出手顺序等'))}" oninput="CURRENT_PLAN.members[${index}].notes = this.value" /></div>
     </div>`;
   }).join(''));
   const runeCount = CURRENT_PLAN.members.reduce((sum, m) => sum + m.rune_ids.filter(id => Number(id) > 0).length, 0);
