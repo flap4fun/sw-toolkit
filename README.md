@@ -199,4 +199,4 @@ sw-toolkit/
 
 ## License
 
-Released under the [MIT License](LICENSE). Copyright (c) 2026 limeng.
+Released under the [MIT License](LICENSE). Copyright (c) 2026 flap4fun.
