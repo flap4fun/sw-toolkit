@@ -1,0 +1,41 @@
+[package]
+name = "sw-desktop"
+version = "1.0.0"
+edition = "2021"
+description = "魔灵召唤 Steam 一键导出、账号文件管理与符文优化桌面软件"
+license = "MIT"
+
+[dependencies]
+# Native Windows WebView2 Desktop Window
+tao = "0.30"
+wry = "0.47"
+
+# Async Runtime & Embedded Local API Server
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.7", features = ["multipart"] }
+
+# Pure-Rust TLS & Certificate Generation (no OpenSSL required)
+tokio-rustls = "0.26"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pemfile = "2"
+webpki-roots = "0.26"
+rcgen = "0.13"
+
+# Com2uS AES-128-CBC + zlib/gzip decryption
+aes = "0.8"
+cbc = "0.1"
+base64 = "0.22"
+flate2 = "1"
+
+# Parallel Optimizer & Icon Caching
+rayon = "1.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+chrono = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

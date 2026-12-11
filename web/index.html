@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="sw-token" content="{{SW_TOKEN}}" />
+<title data-i18n="pageTitle">Summoners War Rune Optimizer Toolkit</title>
+<style>
+  :root {
+    --bg: #0f131a;
+    --panel: #171c26;
+    --panel-2: #1e2533;
+    --border: #2b3447;
+    --text: #e6edf7;
+    --muted: #8b9bb4;
+    --accent: #4f8cff;
+    --accent-2: #7c5cff;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(79,140,255,.18); color: #8cb7ff; }
+  .tabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .language-toggle {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 12px; cursor: pointer; font-weight: 700;
+  }
+  .tab-btn {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600;
+  }
+  .tab-btn.active { background: var(--panel-2); color: var(--text); border-color: var(--border); }
+  .container { max-width: 1440px; margin: 0 auto; padding: 20px 24px; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: 380px 1fr; gap: 18px; align-items: start; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 16px;
+  }
+  .card h3 { margin: 0 0 12px 0; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+  .btn {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-green { background: #10b981; }
+  .btn-danger { background: #ef4444; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  input, select {
+    background: #10151e; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 10px; font-size: 13px; width: 100%;
+  }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 4px 9px; border-radius: 6px; font-size: 12px; cursor: pointer;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); user-select: none;
+  }
+  .chip.selected { background: rgba(79,140,255,.22); border-color: var(--accent); color: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-weight: 600; background: rgba(255,255,255,.02); }
+  .pos { color: var(--green); font-size: 11px; margin-left: 3px; }
+  .neg { color: var(--red); font-size: 11px; margin-left: 3px; }
+  .stat-pill {
+    display: inline-block; padding: 2px 7px; border-radius: 5px;
+    background: var(--panel-2); border: 1px solid var(--border); font-size: 12px; margin: 2px;
+  }
+  .rune-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+  .rune-box {
+    background: #121722; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px;
+  }
+  .rune-title { font-weight: 700; color: #93c5fd; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .muted { color: var(--muted); }
+  .status-ok { color: var(--green); }
+  .status-bad { color: var(--red); }
+  .dropzone {
+    border: 2px dashed var(--border); border-radius: 10px; padding: 22px; text-align: center;
+    cursor: pointer; background: rgba(255,255,255,.01);
+  }
+  .dropzone:hover { border-color: var(--accent); }
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; background: #1e293b; border: 1px solid var(--accent);
+    padding: 10px 16px; border-radius: 8px; font-size: 13px; display: none; z-index: 99;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span data-i18n="brand">⚡ Summoners War Rune Optimizer Toolkit</span>
+    <span class="badge" id="accountBadge" data-i18n="noAccount">No account loaded</span>
+  </div>
+  <div class="tabs">
+    <button id="languageToggle" class="language-toggle" type="button" onclick="toggleLanguage()" aria-label="Switch language">EN / 中文</button>
+    <button class="tab-btn active" onclick="switchTab('tab-data', this)" data-i18n="tabData">1. Import &amp; Exporter Diagnostics</button>
+    <button class="tab-btn" onclick="switchTab('tab-box', this)" data-i18n="tabBox">2. Monsters &amp; Runes</button>
+    <button class="tab-btn" onclick="switchTab('tab-single', this)" data-i18n="tabSingle">3. Single Monster Optimizer</button>
+    <button class="tab-btn" onclick="switchTab('tab-multi', this)" data-i18n="tabMulti">4. Multi-Monster Optimizer</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- TAB 1: Data & Diagnostics -->
+  <div id="tab-data" class="section active">
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <h3 data-i18n="importTitle">Import Account JSON</h3>
+          <div class="dropzone" onclick="document.getElementById('fileInput').click()">
+            <div style="font-size:15px;font-weight:600;margin-bottom:6px;" data-i18n="dropTitle">Click to select or drag an account .json file</div>
+            <div class="muted" style="font-size:12px;" data-i18n="dropHint">Compatible with this tool's Steam exporter and standard SWEX JSON exports</div>
+            <input type="file" id="fileInput" accept=".json" style="display:none" onchange="uploadJson(this.files[0])" />
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn btn-green" onclick="loadSample()" data-i18n="loadSample">Load Demo Account</button>
+            <button class="btn btn-secondary" onclick="refreshMeta()" data-i18n="refreshFiles">Refresh Export List</button>
+          </div>
+          <div style="margin-top:14px;">
+            <label data-i18n="exportedFiles">Exported files in data/:</label>
+            <div id="dataFilesList" class="chip-group"></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>
+            <span data-i18n="diagnosticsTitle">Steam Exporter Environment Check</span>
+            <button class="btn btn-secondary btn-sm" onclick="loadDiagnostics()" data-i18n="recheck">Recheck</button>
+          </h3>
+          <div id="diagBox" class="muted" data-i18n="checkingEnvironment">Checking local environment...</div>
+          <div style="margin-top:14px;padding:12px;background:#111621;border-radius:8px;font-size:12px;color:var(--muted);">
+            <strong style="color:var(--text);" data-i18n="exportStepsTitle">One-click Steam export steps:</strong><br/>
+            <span data-i18n="exportStep1">1. Fully close the Steam version of Summoners War and any conflicting proxies/accelerators.</span><br/>
+            <span data-i18n="exportStep2">2. First time: right-click 1_安装根证书(管理员运行).bat in the project folder and Run as administrator.</span><br/>
+            <span data-i18n="exportStep3">3. Each export: right-click 2_启动Steam抓包导出(管理员运行).bat, Run as administrator, wait for the listener, then open the Steam game.</span><br/>
+            <span data-i18n="exportStep4">4. On success, data/latest.json is saved automatically. Return here and load it.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Monsters & Runes -->
+  <div id="tab-box" class="section">
+    <div class="card">
+      <h3>
+        <span data-i18n="monsterListTitle">Monsters (Optimize jumps to the calculator; Lock prevents other monsters from taking its runes)</span>
+        <input id="monSearch" data-i18n-placeholder="searchMonsters" placeholder="Search monster name / element..." style="width:240px;" oninput="renderBox()" />
+      </h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="monster">Monster</th><th data-i18n="element">Element</th><th data-i18n="currentSets">Current Sets</th><th data-i18n="hp">HP</th><th data-i18n="atk">ATK</th><th data-i18n="def">DEF</th><th data-i18n="spd">SPD</th><th data-i18n="cr">CRI</th><th data-i18n="cd">CRI Dmg</th><th data-i18n="res">RES</th><th data-i18n="acc">ACC</th><th data-i18n="actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="monsterTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="runeRanking">Highest Efficiency Runes (Top 80)</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th data-i18n="slot">Slot</th><th data-i18n="set">Set</th><th data-i18n="starsUpgrade">Stars / Upgrade</th><th data-i18n="mainStat">Main Stat</th><th data-i18n="subStats">Substats</th><th data-i18n="barionEfficiency">Barion Efficiency</th><th data-i18n="equippedTo">Equipped To</th></tr>
+          </thead>
+          <tbody id="runeTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: Single Monster Optimizer -->
+  <div id="tab-single" class="section">
+    <div class="grid-2">
+      <div class="card">
+        <h3 data-i18n="singleConstraints">Single Monster Build Constraints</h3>
+        <div style="margin-bottom:10px;">
+          <label data-i18n="selectMonster">Select Monster</label>
+          <select id="singleMonster"></select>
+        </div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div>
+            <label data-i18n="objective">Objective</label>
+            <select id="singleObj">
+              <option value="damage" data-i18n="objDamage">Maximize expected damage</option>
+              <option value="spd_dmg" data-i18n="objSpdDamage">Maximize speed-based damage</option>
+              <option value="hp_dmg" data-i18n="objHpDamage">Maximize HP-based damage</option>
+              <option value="def_dmg" data-i18n="objDefDamage">Maximize DEF-based damage</option>
+              <option value="ehp" data-i18n="objEhp">Maximize effective HP (EHP)</option>
+              <option value="spd" data-i18n="objSpd">Maximize speed</option>
+              <option value="efficiency" data-i18n="objEfficiency">Maximize average rune efficiency</option>
+              <option value="weighted" data-i18n="objWeighted">Custom weighted score</option>
+            </select>
+          </div>
+          <div>
+            <label data-i18n="spdTower">Speed Tower Bonus (%)</label>
+            <input type="number" id="singleSpdTower" value="15" min="0" max="25" />
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label data-i18n="requiredSets">Required Sets (select multiple; max 6 pieces total, e.g. Violent + Will)</label>
+          <div id="singleSetChips" class="chip-group"></div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div>
+            <label data-i18n="slot2Main">Slot 2 Main Stat Filter</label>
+            <select id="slot2Main">
+              <option value="" data-i18n="any">Any</option>
+              <option value="8" data-i18n="spdStat">Speed (SPD)</option>
+              <option value="4" data-i18n="atkPct">ATK %</option>
+              <option value="2" data-i18n="hpPct">HP %</option>
+              <option value="6" data-i18n="defPct">DEF %</option>
+            </select>
+          </div>
+          <div>
+            <label data-i18n="slot4Main">Slot 4 Main Stat Filter</label>
+            <select id="slot4Main">
+              <option value="" data-i18n="any">Any</option>
+              <option value="10" data-i18n="cdPct">CRI Dmg %</option>
+              <option value="9" data-i18n="crPct">CRI Rate %</option>
+              <option value="2" data-i18n="hpPct">HP %</option>
+              <option value="4" data-i18n="atkPct">ATK %</option>
+              <option value="6" data-i18n="defPct">DEF %</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div>
+            <label data-i18n="slot6Main">Slot 6 Main Stat Filter</label>
+            <select id="slot6Main">
+              <option value="" data-i18n="any">Any</option>
+              <option value="4" data-i18n="atkPct">ATK %</option>
+              <option value="2" data-i18n="hpPct">HP %</option>
+              <option value="6" data-i18n="defPct">DEF %</option>
+              <option value="12" data-i18n="accPct">Accuracy %</option>
+              <option value="11" data-i18n="resPct">Resistance %</option>
+            </select>
+          </div>
+          <div>
+            <label data-i18n="searchDepth">Search Depth (candidates per slot)</label>
+            <input type="number" id="perSlotLimit" value="16" min="6" max="30" />
+          </div>
+        </div>
+
+        <label data-i18n="minimumStats">Minimum Final Stats (blank or 0 = unrestricted)</label>
+        <div class="form-grid-4" style="margin-bottom:10px;">
+          <div><label data-i18n="hp">HP</label><input type="number" id="min_hp" placeholder="0" /></div>
+          <div><label data-i18n="atk">ATK</label><input type="number" id="min_atk" placeholder="0" /></div>
+          <div><label data-i18n="def">DEF</label><input type="number" id="min_def" placeholder="0" /></div>
+          <div><label data-i18n="spd">SPD</label><input type="number" id="min_spd" placeholder="0" /></div>
+          <div><label data-i18n="cr">CRI</label><input type="number" id="min_cr" placeholder="0" /></div>
+          <div><label data-i18n="cd">CRI Dmg</label><input type="number" id="min_cd" placeholder="0" /></div>
+          <div><label data-i18n="res">RES</label><input type="number" id="min_res" placeholder="0" /></div>
+          <div><label data-i18n="acc">ACC</label><input type="number" id="min_acc" placeholder="0" /></div>
+        </div>
+
+        <div class="row" style="margin-bottom:12px;font-size:12px;">
+          <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;">
+            <input type="checkbox" id="sim15" checked style="width:auto;" /> <span data-i18n="simulate15">Simulate +15 main stat</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;">
+            <input type="checkbox" id="incEq" checked style="width:auto;" /> <span data-i18n="includeEquipped">Include runes equipped by other monsters</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;">
+            <input type="checkbox" id="useLocks" checked style="width:auto;" /> <span data-i18n="avoidLocks">Avoid locked monsters / runes</span>
+          </label>
+        </div>
+
+        <button class="btn" style="width:100%;padding:10px;font-size:14px;" onclick="runSingleOptimize()" data-i18n="optimize">Find Optimal Build</button>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3>
+            <span data-i18n="optimalResults">Optimal Build Results</span>
+            <span class="muted" id="singleStatsMeta" style="font-size:12px;" data-i18n="waiting">Waiting...</span>
+          </h3>
+          <div id="singleResultsBox" class="muted" data-i18n="singleEmpty">Select a monster and constraints, then click “Find Optimal Build”.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: Multi-Monster Global Optimizer -->
+  <div id="tab-multi" class="section">
+    <div class="card">
+      <h3>
+        <span data-i18n="multiTitle">Multi-Monster Global Optimizer (avoids rune conflicts and optimizes the whole team)</span>
+        <div class="row">
+          <button class="btn btn-secondary btn-sm" onclick="addMultiRow()" data-i18n="addMonster">+ Add Monster</button>
+          <button class="btn btn-green btn-sm" onclick="runMultiOptimize()" data-i18n="runGlobal">🚀 Solve Team Builds</button>
+        </div>
+      </h3>
+      <div id="multiRows"></div>
+    </div>
+    <div class="card">
+      <h3>
+        <span data-i18n="teamResults">Conflict-Free Team Builds</span>
+        <span class="muted" id="multiMeta" style="font-size:12px;" data-i18n="waiting">Waiting...</span>
+      </h3>
+      <div id="multiResultsBox" class="muted" data-i18n="multiEmpty">Add 2–6 monsters, then click “Solve Team Builds”.</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const I18N = {
+  en: {
+    pageTitle: 'Summoners War Rune Optimizer Toolkit', brand: '⚡ Summoners War Rune Optimizer Toolkit', noAccount: 'No account loaded',
+    tabData: '1. Import & Exporter Diagnostics', tabBox: '2. Monsters & Runes', tabSingle: '3. Single Monster Optimizer', tabMulti: '4. Multi-Monster Optimizer',
+    importTitle: 'Import Account JSON', dropTitle: 'Click to select or drag an account .json file', dropHint: "Compatible with this tool's Steam exporter and standard SWEX JSON exports",
+    loadSample: 'Load Demo Account', refreshFiles: 'Refresh Export List', exportedFiles: 'Exported files in data/:',
+    diagnosticsTitle: 'Steam Exporter Environment Check', recheck: 'Recheck', checkingEnvironment: 'Checking local environment...',
+    exportStepsTitle: 'One-click Steam export steps:',
+    exportStep1: '1. Fully close the Steam version of Summoners War and any conflicting proxies/accelerators.',
+    exportStep2: '2. First time: right-click 1_安装根证书(管理员运行).bat in the project folder and Run as administrator.',
+    exportStep3: '3. Each export: right-click 2_启动Steam抓包导出(管理员运行).bat, Run as administrator, wait for the listener, then open the Steam game.',
+    exportStep4: '4. On success, data/latest.json is saved automatically. Return here and load it.',
+    monsterListTitle: 'Monsters (Optimize jumps to the calculator; Lock prevents other monsters from taking its runes)', searchMonsters: 'Search monster name / element...',
+    monster: 'Monster', element: 'Element', currentSets: 'Current Sets', hp: 'HP', atk: 'ATK', def: 'DEF', spd: 'SPD', cr: 'CRI', cd: 'CRI Dmg', res: 'RES', acc: 'ACC', actions: 'Actions',
+    runeRanking: 'Highest Efficiency Runes (Top 80)', slot: 'Slot', set: 'Set', starsUpgrade: 'Stars / Upgrade', mainStat: 'Main Stat', subStats: 'Substats', barionEfficiency: 'Barion Efficiency', equippedTo: 'Equipped To',
+    singleConstraints: 'Single Monster Build Constraints', selectMonster: 'Select Monster', objective: 'Objective',
+    objDamage: 'Maximize expected damage', objSpdDamage: 'Maximize speed-based damage', objHpDamage: 'Maximize HP-based damage', objDefDamage: 'Maximize DEF-based damage',
+    objEhp: 'Maximize effective HP (EHP)', objSpd: 'Maximize speed', objEfficiency: 'Maximize average rune efficiency', objWeighted: 'Custom weighted score', spdTower: 'Speed Tower Bonus (%)',
+    requiredSets: 'Required Sets (select multiple; max 6 pieces total, e.g. Violent + Will)', slot2Main: 'Slot 2 Main Stat Filter', slot4Main: 'Slot 4 Main Stat Filter', slot6Main: 'Slot 6 Main Stat Filter',
+    any: 'Any', spdStat: 'Speed (SPD)', atkPct: 'ATK %', hpPct: 'HP %', defPct: 'DEF %', cdPct: 'CRI Dmg %', crPct: 'CRI Rate %', accPct: 'Accuracy %', resPct: 'Resistance %',
+    searchDepth: 'Search Depth (candidates per slot)', minimumStats: 'Minimum Final Stats (blank or 0 = unrestricted)', simulate15: 'Simulate +15 main stat', includeEquipped: 'Include runes equipped by other monsters', avoidLocks: 'Avoid locked monsters / runes',
+    optimize: 'Find Optimal Build', optimalResults: 'Optimal Build Results', waiting: 'Waiting...', singleEmpty: 'Select a monster and constraints, then click “Find Optimal Build”.',
+    multiTitle: 'Multi-Monster Global Optimizer (avoids rune conflicts and optimizes the whole team)', addMonster: '+ Add Monster', runGlobal: '🚀 Solve Team Builds', teamResults: 'Conflict-Free Team Builds', multiEmpty: 'Add 2–6 monsters, then click “Solve Team Builds”.',
+    noFiles: 'No saved JSON files', admin: 'Administrator privileges', adminYes: 'Granted', adminNo: 'Not required for the Web service; right-click exporter .bat files and Run as administrator',
+    caTrust: 'Local root certificate trust', caYes: 'Trusted by Windows', caNo: 'Not installed. Run 1_安装根证书(管理员运行).bat', port443: 'Port 443 check', available: 'Available', hostsCheck: 'hosts leftovers check', clean: 'Clean', hostsLeft: '{count} qpyou.cn leftovers found',
+    dnsCheck: 'Com2uS gateway DNS resolution', normal: 'OK', failed: 'Failed', diagnosticError: 'Check failed: {message}', checking: 'Checking...',
+    sampleLoaded: 'Demo account loaded!', fileLoaded: 'Loaded {name}', uploadSuccess: 'Uploaded and parsed successfully!', requestFailed: 'Request failed',
+    accountSummary: '{wizard} · {monsters} monsters / {runes} runes', loose: 'Loose', goOptimize: 'Optimize', lock: '🔒 Lock', unlock: '🔓 Unlock', slotN: 'Slot {slot}', main: 'Main', innate: 'Innate',
+    loadAccountFirst: 'Load an account or the demo account first!', lockedUnit: 'Monster runes locked', unlockedUnit: 'Monster unlocked', lockedRunes: 'Locked {count} runes. Future optimizations will avoid them.',
+    solving: 'Enumerating and pruning builds...', evaluated: 'Evaluated {evaluated} combinations · {valid} valid · {elapsed} ms', noFeasible: 'No feasible build', rank: '#', damageEhp: 'Damage / EHP', accRes: 'ACC / RES', details: 'Rune Details',
+    singleError: 'Optimization failed: {message}', primary4: 'Primary 4-piece', secondary2: 'Secondary 2-piece', anySet: 'Any set', no2Set: 'No 2-piece requirement', minSpeed: 'Min SPD', minCr: 'Min CRI', weight: 'Weight', remove: 'Remove',
+    addMonsterFirst: 'Add a monster first!', globalSolving: 'Solving conflict-free team builds...', totalScore: 'Total score {score} · {elapsed} ms', globalError: 'Team optimization failed: {message}',
+    baseSpeed: 'base SPD', atkShort: 'ATK', hpShort: 'HP', defShort: 'DEF', speedShort: 'SPD', crShort: 'CRI', dmgShort: 'DMG',
+  },
+  zh: {
+    pageTitle: '魔灵召唤 Steam 导出与符文最优解计算器', brand: '⚡ 魔灵召唤符文最优解工具箱', noAccount: '未加载账号',
+    tabData: '1. 导入与导出诊断', tabBox: '2. 魔灵与符文库', tabSingle: '3. 单魔灵最优解', tabMulti: '4. 多魔灵全局配装',
+    importTitle: '导入账号 JSON 数据', dropTitle: '点击选择或拖拽账号 .json 文件', dropHint: '兼容本工具 Steam 导出器与 SWEX 导出的标准 JSON',
+    loadSample: '加载内置演示账号（立即体验）', refreshFiles: '刷新本地导出列表', exportedFiles: 'data/ 目录已导出的文件：',
+    diagnosticsTitle: 'Steam 抓包导出器环境自检', recheck: '重新检测', checkingEnvironment: '正在检测本机环境...',
+    exportStepsTitle: 'Steam 版一键导出步骤：', exportStep1: '1. 先彻底关闭 Steam 版《魔灵召唤》和冲突代理/加速器。',
+    exportStep2: '2. 首次使用：右键以管理员身份运行项目目录的 1_安装根证书(管理员运行).bat。',
+    exportStep3: '3. 每次导出：右键以管理员身份运行 2_启动Steam抓包导出(管理员运行).bat，看到监听就绪后打开 Steam 游戏登录进岛。',
+    exportStep4: '4. 导出成功后会自动保存到 data/latest.json，回到本页面点击加载即可！',
+    monsterListTitle: '魔灵列表（点击“去配装”直接跳转计算器，点击“锁定”防止其他魔灵抢符文）', searchMonsters: '搜索魔灵名称 / 属性...',
+    monster: '魔灵', element: '属性', currentSets: '当前套装', hp: '体力', atk: '攻击', def: '防御', spd: '速度', cr: '暴率', cd: '暴伤', res: '抵抗', acc: '命中', actions: '操作',
+    runeRanking: '高效率符文排行（Top 80）', slot: '槽位', set: '套装', starsUpgrade: '星级/强化', mainStat: '主属性', subStats: '副属性', barionEfficiency: 'Barion效率', equippedTo: '当前佩戴',
+    singleConstraints: '单魔灵配装约束', selectMonster: '选择魔灵', objective: '优化目标', objDamage: '攻击伤害期望最大', objSpdDamage: '速度加成伤害最大', objHpDamage: '体力加成伤害最大', objDefDamage: '防御加成伤害最大',
+    objEhp: '有效肉度 (EHP) 最大', objSpd: '极限速度最大', objEfficiency: '平均符文效率最大', objWeighted: '自定义加权评分', spdTower: '速度塔加成 (%)',
+    requiredSets: '必选套装（可多选，总件数 ≤ 6；如 暴走+意志）', slot2Main: '2号位主属性筛选', slot4Main: '4号位主属性筛选', slot6Main: '6号位主属性筛选',
+    any: '不限', spdStat: '速度 (SPD)', atkPct: '攻击%', hpPct: '体力%', defPct: '防御%', cdPct: '暴击伤害%', crPct: '暴击率%', accPct: '效果命中%', resPct: '效果抵抗%',
+    searchDepth: '搜索深度（每槽位候选数）', minimumStats: '最低面板要求（留空或 0 表示不限制）', simulate15: '模拟 +15 主属性', includeEquipped: '包含其他魔灵已装备符文', avoidLocks: '避开已锁定魔灵/符文',
+    optimize: '开始计算最优解', optimalResults: '最优搭配结果', waiting: '等待计算...', singleEmpty: '请在左侧选择魔灵和约束条件，点击“开始计算最优解”。',
+    multiTitle: '多魔灵全局最优配装（自动避开符文冲突，整队一次出最优解）', addMonster: '+ 添加一只魔灵', runGlobal: '🚀 开始全局联合求解', teamResults: '全队无冲突最优方案', multiEmpty: '请添加 2~6 只魔灵，点击“开始全局联合求解”。',
+    noFiles: '暂无已保存的 JSON 文件', admin: '管理员权限', adminYes: '已获取', adminNo: 'Web 服务无需管理员，但运行导出器 bat 时需右键以管理员身份运行',
+    caTrust: '本地根证书信任', caYes: '已受 Windows 信任', caNo: '尚未安装，请运行 1_安装根证书(管理员运行).bat', port443: '443 端口检测', available: '可用', hostsCheck: 'hosts 残留检查', clean: '干净', hostsLeft: '存在 {count} 条 qpyou.cn 残留',
+    dnsCheck: 'Com2uS 网关 DNS 解析', normal: '正常', failed: '失败', diagnosticError: '检测出错: {message}', checking: '检测中...',
+    sampleLoaded: '已加载演示账号数据！', fileLoaded: '已加载 {name}', uploadSuccess: '上传并解析成功！', requestFailed: '请求失败',
+    accountSummary: '{wizard} · {monsters}魔灵 / {runes}符文', loose: '散件', goOptimize: '去配装', lock: '🔒 锁定', unlock: '🔓 解锁', slotN: '{slot}号位', main: '主', innate: '固有',
+    loadAccountFirst: '请先加载账号数据或演示账号！', lockedUnit: '已锁定该魔灵符文', unlockedUnit: '已解锁该魔灵', lockedRunes: '已锁定这 {count} 颗符文，后续计算将自动避开！',
+    solving: '正在高速枚举与剪枝求解...', evaluated: '评估 {evaluated} 组合 · 符合约束 {valid} · 耗时 {elapsed} ms', noFeasible: '无可行方案', rank: '#', damageEhp: '伤害/EHP', accRes: '命中/抵抗', details: '符文明细',
+    singleError: '求解出错: {message}', primary4: '主4件套', secondary2: '副2件套', anySet: '不限套装', no2Set: '无2件套要求', minSpeed: '最低速度', minCr: '最低暴率', weight: '权重', remove: '删除',
+    addMonsterFirst: '请先添加魔灵！', globalSolving: '正在进行多魔灵全局无冲突分支定界求解...', totalScore: '总分 {score} · 耗时 {elapsed} ms', globalError: '全局求解出错: {message}',
+    baseSpeed: '基础速', atkShort: '攻', hpShort: '体', defShort: '防', speedShort: '速', crShort: '暴', dmgShort: '伤',
+  },
+};
+
+function t(key, vars = {}) {
+  let text = I18N[LANG][key] ?? I18N.en[key] ?? key;
+  for (const [name, value] of Object.entries(vars)) text = text.replaceAll(`{${name}}`, value);
+  return text;
+}
+
+let LANG = 'en';
+try {
+  const saved = localStorage.getItem('sw-optimizer-language');
+  if (saved === 'zh' || saved === 'en') LANG = saved;
+} catch (_) { /* Storage can be unavailable in private contexts. */ }
+
+let META = null;
+let ACCOUNT = null;
+let SELECTED_SETS = [];
+let LAST_SINGLE_RESULTS = [];
+let LAST_SINGLE_META = null;
+let LAST_MULTI_RESULT = null;
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+function applyTranslations() {
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.title = t('pageTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+    if (el.id) el.dataset.i18nApplied = LANG;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  for (const id of ['tab-data', 'tab-box', 'tab-single', 'tab-multi']) {
+    document.getElementById(id).dataset.i18nApplied = LANG;
+  }
+  const toggle = document.getElementById('languageToggle');
+  toggle.textContent = 'EN / 中文';
+  toggle.setAttribute('aria-label', LANG === 'zh' ? 'Switch language / 切换语言' : 'Switch language / 切换语言');
+  toggle.setAttribute('aria-pressed', String(LANG === 'zh'));
+}
+
+async function setLanguage(language) {
+  LANG = language === 'zh' ? 'zh' : 'en';
+  try { localStorage.setItem('sw-optimizer-language', LANG); } catch (_) { /* Keep working without storage. */ }
+  applyTranslations();
+  if (META) renderSetChips();
+  if (ACCOUNT) {
+    await loadAccount();
+  } else {
+    document.getElementById('accountBadge').textContent = t('noAccount');
+    if (document.getElementById('singleResultsBox').dataset.state !== 'result') {
+      document.getElementById('singleResultsBox').textContent = t('singleEmpty');
+    }
+    if (document.getElementById('multiResultsBox').dataset.state !== 'result') {
+      document.getElementById('multiResultsBox').textContent = t('multiEmpty');
+    }
+  }
+  if (META) {
+    await refreshMeta();
+    await loadDiagnostics();
+  }
+}
+
+function toggleLanguage() { setLanguage(LANG === 'en' ? 'zh' : 'en'); }
+
+function localizeError(message) {
+  const translations = {
+    '请求失败': 'requestFailed',
+    '尚未加载账号 JSON 数据，请先导入或加载演示数据。': 'loadAccountFirst',
+    '无效或缺少 Web 启动令牌': 'requestFailed',
+    '不允许的 Host 请求头': 'requestFailed',
+    '不允许的 Origin 请求头': 'requestFailed',
+  };
+  const key = translations[message];
+  if (key) return t(key);
+  const zhMatch = String(message).match(/^找不到文件: (.*)$/);
+  if (zhMatch && LANG === 'en') return `File not found: ${zhMatch[1]}`;
+  if (String(message).startsWith('JSON 解析失败:') && LANG === 'en') return 'JSON parse failed: ' + String(message).slice(8);
+  if (String(message).startsWith('无效的魔灵召唤账号 JSON') && LANG === 'en') return 'Invalid Summoners War account JSON (missing unit_list field).';
+  return message;
+}
+
+async function api(url, opts = {}) {
+  const token = document.querySelector('meta[name="sw-token"]')?.content || '';
+  const headers = new Headers(opts.headers || {});
+  if (token) headers.set('X-SW-Token', token);
+  const separator = url.includes('?') ? '&' : '?';
+  const localizedUrl = url + separator + 'lang=' + encodeURIComponent(LANG);
+  const res = await fetch(localizedUrl, { ...opts, headers });
+  const data = await res.json();
+  if (!res.ok) throw new Error(localizeError(data.detail || t('requestFailed')));
+  return data;
+}
+
+async function refreshMeta() {
+  META = await api('/api/meta');
+  const box = document.getElementById('dataFilesList');
+  box.innerHTML = '';
+  if (!META.data_files.length) {
+    box.innerHTML = `<span class="muted" style="font-size:12px;">${esc(t('noFiles'))}</span>`;
+  } else {
+    META.data_files.forEach(f => {
+      const sp = document.createElement('span');
+      sp.className = 'chip';
+      sp.textContent = '📄 ' + f;
+      sp.onclick = () => loadFile(f);
+      box.appendChild(sp);
+    });
+  }
+  renderSetChips();
+}
+
+function renderSetChips() {
+  const box = document.getElementById('singleSetChips');
+  if (!META || !box) return;
+  box.innerHTML = '';
+  const commonIds = [13, 3, 15, 5, 10, 8, 11, 4, 17, 14, 16, 18, 1, 2, 6, 7, 19, 24, 25];
+  commonIds.forEach(sid => {
+    const info = META.rune_sets[sid];
+    if (!info) return;
+    const sp = document.createElement('span');
+    sp.className = 'chip' + (SELECTED_SETS.includes(sid) ? ' selected' : '');
+    sp.textContent = `${info.name}(${info.pieces})`;
+    sp.onclick = () => {
+      const idx = SELECTED_SETS.indexOf(sid);
+      if (idx >= 0) SELECTED_SETS.splice(idx, 1);
+      else SELECTED_SETS.push(sid);
+      renderSetChips();
+    };
+    box.appendChild(sp);
+  });
+}
+
+async function loadDiagnostics() {
+  const box = document.getElementById('diagBox');
+  box.textContent = t('checking');
+  try {
+    const d = await api('/api/exporter/diagnostics');
+    const row = (label, ok, text) => `<div style="margin:4px 0;">${ok ? '<span class="status-ok">✅</span>' : '<span class="status-bad">❌</span>'} <strong>${esc(label)}</strong>：${esc(text)}</div>`;
+    let html = '';
+    html += row(t('admin'), d.is_admin, d.is_admin ? t('adminYes') : t('adminNo'));
+    html += row(t('caTrust'), d.ca_trusted, d.ca_trusted ? t('caYes') : t('caNo'));
+    html += row(t('port443'), d.port_443_available, d.port_443_available ? t('available') : localizeError(d.port_443_detail));
+    html += row(t('hostsCheck'), d.hosts_qpyou_entries.length === 0, d.hosts_qpyou_entries.length === 0 ? t('clean') : t('hostsLeft', {count: d.hosts_qpyou_entries.length}));
+    const dnsOk = Object.values(d.dns_results).some(v => v.length > 0);
+    html += row(t('dnsCheck'), dnsOk, dnsOk ? t('normal') : t('failed'));
+    box.innerHTML = html;
+  } catch (e) {
+    box.innerHTML = `<span class="status-bad">${esc(t('diagnosticError', {message: e.message}))}</span>`;
+  }
+}
+
+async function loadSample() {
+  try {
+    await api('/api/account/load-sample', { method: 'POST' });
+    await loadAccount();
+    showToast(t('sampleLoaded'));
+  } catch (e) { showToast(e.message); }
+}
+
+async function loadFile(filename) {
+  try {
+    await api('/api/account/load-file', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename })
+    });
+    await loadAccount();
+    showToast(t('fileLoaded', {name: filename}));
+  } catch (e) { showToast(e.message); }
+}
+
+async function uploadJson(file) {
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    await api('/api/account/upload', { method: 'POST', body: fd });
+    await refreshMeta();
+    await loadAccount();
+    showToast(t('uploadSuccess'));
+  } catch (e) { showToast(e.message); }
+}
+
+async function loadAccount() {
+  ACCOUNT = await api('/api/account');
+  const s = ACCOUNT.summary;
+  document.getElementById('accountBadge').textContent = t('accountSummary', {
+    wizard: s.wizard_name, monsters: s.monster_count, runes: s.rune_count,
+  });
+  renderBox();
+  populateMonsterSelects();
+  if (!document.getElementById('multiRows').children.length && ACCOUNT.monsters.length >= 2) {
+    addMultiRow(ACCOUNT.monsters[0].unit_id, 'damage', [13, 15]);
+    addMultiRow(ACCOUNT.monsters[1].unit_id, 'spd', [3]);
+  } else {
+    refreshMultiRowTranslations();
+  }
+  document.getElementById('singleStatsMeta').textContent = LAST_SINGLE_RESULTS.length ? renderSingleMeta(LAST_SINGLE_META) : t('waiting');
+  if (LAST_SINGLE_RESULTS.length) renderSingleResults(LAST_SINGLE_RESULTS);
+  if (LAST_MULTI_RESULT?.assignments?.length) renderMultiResults(LAST_MULTI_RESULT);
+}
+
+function refreshMultiRowTranslations() {
+  const rows = Array.from(document.getElementById('multiRows').children);
+  const values = rows.map(c => ({
+    uid: c.querySelector('.m-uid').value, obj: c.querySelector('.m-obj').value,
+    set4: c.querySelector('.m-set4').value, set2: c.querySelector('.m-set2').value,
+    spd: c.querySelector('.m-spd').value, cr: c.querySelector('.m-cr').value, prio: c.querySelector('.m-prio').value,
+  }));
+  if (!values.length) return;
+  document.getElementById('multiRows').innerHTML = '';
+  values.forEach(v => addMultiRow(parseInt(v.uid, 10), v.obj, [parseInt(v.set4, 10) || 0, parseInt(v.set2, 10) || 0], v));
+}
+
+function renderBox() {
+  if (!ACCOUNT) return;
+  const kw = (document.getElementById('monSearch').value || '').trim().toLowerCase();
+  const tbody = document.getElementById('monsterTableBody');
+  tbody.innerHTML = '';
+  ACCOUNT.monsters.filter(m => !kw || m.name.toLowerCase().includes(kw) || m.element.includes(kw)).forEach(m => {
+    const c = m.current || {};
+    const sets = (c.active_set_names || []).map(esc).join('+') || `<span class="muted">${esc(t('loose'))}</span>`;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${esc(m.name)}</strong> <span class="muted">★${m.stars} Lv.${m.level}</span></td>
+      <td>${esc(m.element)}</td>
+      <td>${sets}</td>
+      <td>${c.hp || 0}</td><td>${c.atk || 0}</td><td>${c.def || 0}</td>
+      <td><strong>${c.spd || 0}</strong></td><td>${c.cr || 0}%</td><td>${c.cd || 0}%</td>
+      <td>${c.res || 0}%</td><td>${c.acc || 0}%</td>
+      <td>
+        <button class="btn btn-sm" onclick="goOptimize(${m.unit_id})">${esc(t('goOptimize'))}</button>
+        <button class="btn btn-secondary btn-sm" onclick="toggleUnitLock(${m.unit_id}, ${!m.locked})">${esc(m.locked ? t('unlock') : t('lock'))}</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+
+  const rtbody = document.getElementById('runeTableBody');
+  rtbody.innerHTML = '';
+  ACCOUNT.top_runes.slice(0, 80).forEach(r => {
+    const subs = r.subs.map(s => `${esc(s.label)}+${s.value}${s.grind ? `<span class="pos">(+${s.grind})</span>` : ''}`).join(' / ');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${esc(t('slotN', {slot: r.slot}))}</td>
+      <td>${esc(r.set_name)}</td>
+      <td>${r.stars}★ +${r.upgrade}</td>
+      <td>${esc(r.pri_label)} +${r.pri_val}</td>
+      <td>${subs}</td>
+      <td><strong style="color:var(--yellow);">${r.efficiency}%</strong></td>
+      <td>${esc(r.owner_name)}</td>`;
+    rtbody.appendChild(tr);
+  });
+}
+
+function populateMonsterSelects() {
+  const sel = document.getElementById('singleMonster');
+  const prev = sel.value;
+  sel.innerHTML = '';
+  ACCOUNT.monsters.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.unit_id;
+    opt.textContent = `${m.name} (${m.element} · ${t('baseSpeed')} ${m.base.spd} · ${t('atkShort')} ${m.base.atk})`;
+    sel.appendChild(opt);
+  });
+  if (prev) sel.value = prev;
+}
+
+function goOptimize(uid) {
+  document.getElementById('singleMonster').value = uid;
+  switchTab('tab-single', document.querySelectorAll('.tab-btn')[2]);
+}
+
+async function toggleUnitLock(uid, locked) {
+  await api('/api/account/lock', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ unit_id: uid, locked })
+  });
+  await loadAccount();
+  showToast(locked ? t('lockedUnit') : t('unlockedUnit'));
+}
+
+async function lockBuildRunes(runeIds) {
+  await api('/api/account/lock', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rune_ids: runeIds, locked: true })
+  });
+  showToast(t('lockedRunes', {count: runeIds.length}));
+}
+
+function fmtDiff(v) {
+  if (!v) return '';
+  return v > 0 ? `<span class="pos">+${v}</span>` : `<span class="neg">${v}</span>`;
+}
+
+function renderRunesCards(runes) {
+  return `<div class="rune-grid">${runes.map(r => `
+    <div class="rune-box">
+      <div class="rune-title"><span>${esc(t('slotN', {slot: r.slot}))} · ${esc(r.set_name)} (${r.stars}★+${r.upgrade})</span><span style="color:var(--yellow);">${r.efficiency}%</span></div>
+      <div><strong>${esc(t('main'))}: ${esc(r.pri_label)} +${r.pri_val}</strong> <span class="muted">(${esc(r.owner_name)})</span></div>
+      ${r.prefix ? `<div class="muted">${esc(t('innate'))}: ${esc(r.prefix)}</div>` : ''}
+      <div>${r.subs.map(s => `${esc(s.label)}+${s.value}${s.grind ? `<span class="pos">(${s.grind})</span>` : ''}`).join(' · ')}</div>
+    </div>`).join('')}</div>`;
+}
+
+async function runSingleOptimize() {
+  if (!ACCOUNT) return showToast(t('loadAccountFirst'));
+  const num = id => parseInt(document.getElementById(id).value || '0', 10) || 0;
+  const selArr = id => { const v = document.getElementById(id).value; return v ? [parseInt(v, 10)] : []; };
+
+  const payload = {
+    unit_id: parseInt(document.getElementById('singleMonster').value, 10),
+    required_sets: SELECTED_SETS,
+    slot2_main: selArr('slot2Main'),
+    slot4_main: selArr('slot4Main'),
+    slot6_main: selArr('slot6Main'),
+    min_stats: {
+      hp: num('min_hp'), atk: num('min_atk'), def: num('min_def'), spd: num('min_spd'),
+      cr: num('min_cr'), cd: num('min_cd'), res: num('min_res'), acc: num('min_acc'),
+    },
+    objective: document.getElementById('singleObj').value,
+    simulate_15: document.getElementById('sim15').checked,
+    spd_tower_pct: num('singleSpdTower'),
+    include_equipped: document.getElementById('incEq').checked,
+    use_locks: document.getElementById('useLocks').checked,
+    per_slot_limit: num('perSlotLimit') || 16,
+    top_n: 20,
+  };
+
+  const box = document.getElementById('singleResultsBox');
+  box.textContent = t('solving');
+  box.dataset.state = 'loading';
+  try {
+    const res = await api('/api/optimize/single', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    LAST_SINGLE_RESULTS = res.results;
+    LAST_SINGLE_META = res;
+    document.getElementById('singleStatsMeta').textContent = renderSingleMeta(res);
+    box.dataset.state = 'result';
+
+    if (!res.results.length) {
+      box.innerHTML = `<div class="status-bad">${esc(localizeError(res.message || t('noFeasible')))}</div>`;
+      return;
+    }
+    renderSingleResults(res.results);
+  } catch (e) {
+    box.dataset.state = 'result';
+    box.innerHTML = `<div class="status-bad">${esc(t('singleError', {message: e.message}))}</div>`;
+  }
+}
+
+function renderSingleMeta(res) {
+  return t('evaluated', {evaluated: res.evaluated.toLocaleString(), valid: res.valid_count.toLocaleString(), elapsed: res.elapsed_ms});
+}
+
+function renderSingleResults(results) {
+  const box = document.getElementById('singleResultsBox');
+  let html = `<table><thead><tr>
+      <th>${esc(t('rank'))}</th><th>${esc(t('set'))}</th><th>${esc(t('hp'))}</th><th>${esc(t('atk'))}</th><th>${esc(t('def'))}</th><th>${esc(t('spd'))}</th><th>${esc(t('cr'))}</th><th>${esc(t('cd'))}</th><th>${esc(t('accRes'))}</th><th>${esc(t('damageEhp'))}</th><th>${esc(t('actions'))}</th>
+    </tr></thead><tbody>`;
+  results.forEach((r, idx) => {
+      const s = r.stats, d = r.diff;
+      html += `<tr>
+        <td><strong>${idx + 1}</strong></td>
+        <td>${(s.active_set_names || []).map(esc).join('+') || esc(t('loose'))}</td>
+        <td>${s.hp}${fmtDiff(d.hp)}</td>
+        <td>${s.atk}${fmtDiff(d.atk)}</td>
+        <td>${s.def}${fmtDiff(d.def)}</td>
+        <td><strong>${s.spd}</strong>${fmtDiff(d.spd)}</td>
+        <td>${s.cr}%${fmtDiff(d.cr)}</td>
+        <td>${s.cd}%${fmtDiff(d.cd)}</td>
+        <td>${s.acc}% / ${s.res}%</td>
+        <td>${s.dmg} / ${s.ehp}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm" onclick="toggleDetail(${idx})">${esc(t('details'))}</button>
+          <button class="btn btn-green btn-sm" onclick="lockBuildRunes([${r.rune_ids.join(',')}])">${esc(t('lock'))}</button>
+        </td>
+      </tr>
+      <tr id="detail-${idx}" style="display:${idx === 0 ? 'table-row' : 'none'};"><td colspan="11">${renderRunesCards(r.runes)}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  box.innerHTML = html;
+}
+
+function toggleDetail(idx) {
+  const row = document.getElementById('detail-' + idx);
+  row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+}
+
+function addMultiRow(defaultUid, defaultObj = 'damage', defaultSets = [], values = {}) {
+  if (!ACCOUNT) return showToast(t('addMonsterFirst'));
+  const wrap = document.getElementById('multiRows');
+  const div = document.createElement('div');
+  div.className = 'card';
+  div.style.background = '#121722';
+  div.style.marginBottom = '10px';
+  const monOpts = ACCOUNT.monsters.map(m => `<option value="${m.unit_id}" ${m.unit_id === defaultUid ? 'selected' : ''}>${esc(m.name)} (${esc(m.element)})</option>`).join('');
+  const setName = id => {
+    const info = META?.rune_sets[id];
+    return info ? `${info.name}(${info.pieces})` : '';
+  };
+  const setOpts = [[0,t('anySet')],[13,setName(13)],[3,setName(3)],[5,setName(5)],[10,setName(10)],[8,setName(8)],[11,setName(11)]].map(([id,name]) =>
+    `<option value="${id}" ${Number(values.set4 || (defaultSets.includes(id)?id:0))===id?'selected':''}>${esc(name)}</option>`).join('');
+  const set2Opts = [[0,t('no2Set')],[15,setName(15)],[4,setName(4)],[17,setName(17)],[14,setName(14)],[1,setName(1)],[6,setName(6)]].map(([id,name]) =>
+    `<option value="${id}" ${Number(values.set2 || (defaultSets.includes(id)?id:0))===id?'selected':''}>${esc(name)}</option>`).join('');
+
+  div.innerHTML = `<div class="row" style="justify-content:space-between;">
+    <div style="flex:1.4;min-width:170px;"><label>${esc(t('monster'))}</label><select class="m-uid">${monOpts}</select></div>
+    <div style="flex:1;min-width:130px;"><label>${esc(t('objective'))}</label><select class="m-obj">
+      <option value="damage" ${defaultObj==='damage'?'selected':''}>${esc(t('objDamage'))}</option>
+      <option value="spd" ${defaultObj==='spd'?'selected':''}>${esc(t('objSpd'))}</option>
+      <option value="ehp" ${defaultObj==='ehp'?'selected':''}>${esc(t('objEhp'))}</option>
+      <option value="spd_dmg" ${defaultObj==='spd_dmg'?'selected':''}>${esc(t('objSpdDamage'))}</option>
+      <option value="hp_dmg" ${defaultObj==='hp_dmg'?'selected':''}>${esc(t('objHpDamage'))}</option>
+    </select></div>
+    <div style="flex:0.9;min-width:110px;"><label>${esc(t('primary4'))}</label><select class="m-set4">${setOpts}</select></div>
+    <div style="flex:0.9;min-width:110px;"><label>${esc(t('secondary2'))}</label><select class="m-set2">${set2Opts}</select></div>
+    <div style="width:85px;"><label>${esc(t('minSpeed'))}</label><input type="number" class="m-spd" value="${esc(values.spd ?? '0')}" /></div>
+    <div style="width:85px;"><label>${esc(t('minCr'))}</label><input type="number" class="m-cr" value="${esc(values.cr ?? '0')}" /></div>
+    <div style="width:80px;"><label>${esc(t('weight'))}</label><input type="number" class="m-prio" value="${esc(values.prio ?? '1.0')}" step="0.5" /></div>
+    <div style="padding-top:18px;"><button class="btn btn-danger btn-sm" onclick="this.closest('.card').remove()">${esc(t('remove'))}</button></div>
+  </div>`;
+  wrap.appendChild(div);
+}
+
+async function runMultiOptimize() {
+  const cards = Array.from(document.getElementById('multiRows').children);
+  if (!cards.length) return showToast(t('addMonsterFirst'));
+  const items = cards.map(c => {
+    const sets = [];
+    const s4 = parseInt(c.querySelector('.m-set4').value, 10);
+    const s2 = parseInt(c.querySelector('.m-set2').value, 10);
+    if (s4) sets.push(s4);
+    if (s2) sets.push(s2);
+    return {
+      priority: parseFloat(c.querySelector('.m-prio').value) || 1.0,
+      spec: {
+        unit_id: parseInt(c.querySelector('.m-uid').value, 10),
+        required_sets: sets,
+        min_stats: {
+          spd: parseInt(c.querySelector('.m-spd').value || '0', 10) || 0,
+          cr: parseInt(c.querySelector('.m-cr').value || '0', 10) || 0,
+        },
+        objective: c.querySelector('.m-obj').value,
+        simulate_15: true,
+        include_equipped: true,
+        use_locks: true,
+      }
+    };
+  });
+
+  const box = document.getElementById('multiResultsBox');
+  box.textContent = t('globalSolving');
+  box.dataset.state = 'loading';
+  try {
+    const res = await api('/api/optimize/multi', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items })
+    });
+    LAST_MULTI_RESULT = res;
+    document.getElementById('multiMeta').textContent = t('totalScore', {score: res.total_score, elapsed: res.elapsed_ms});
+    box.dataset.state = 'result';
+    if (!res.assignments.length) {
+      box.innerHTML = `<div class="status-bad">${esc(localizeError(res.message))}</div>`;
+      return;
+    }
+    renderMultiResults(res);
+  } catch (e) {
+    box.dataset.state = 'result';
+    box.innerHTML = `<div class="status-bad">${esc(t('globalError', {message: e.message}))}</div>`;
+  }
+}
+
+function renderMultiResults(res) {
+  document.getElementById('multiResultsBox').innerHTML = res.assignments.map(a => {
+    const s = a.build.stats;
+    return `<div class="card" style="background:#121722;">
+      <h3>
+        <span>${esc(a.monster.name)} <span class="badge">${(s.active_set_names || []).map(esc).join('+') || esc(t('loose'))}</span></span>
+        <span style="font-size:13px;">${esc(t('hpShort'))} ${s.hp} · ${esc(t('atkShort'))} ${s.atk} · ${esc(t('defShort'))} ${s.def} · <strong>${esc(t('speedShort'))} ${s.spd}</strong> · ${esc(t('crShort'))} ${s.cr}%/${s.cd}% · ${esc(t('dmgShort'))} ${s.dmg}</span>
+      </h3>
+      ${renderRunesCards(a.build.runes)}
+    </div>`;
+  }).join('');
+}
+
+(async function init() {
+  applyTranslations();
+  await refreshMeta();
+  await loadDiagnostics();
+  if (META.data_files.includes('latest.json')) {
+    await loadFile('latest.json');
+  }
+})();
+</script>
+</body>
+</html>

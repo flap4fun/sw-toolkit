@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Summoners War Desktop Assistant</title>
+<style>
+  :root {
+    --bg: #0c1017; --panel: #141a24; --panel-2: #1b2331; --border: #283347;
+    --text: #e6edf7; --muted: #8a9bb5; --accent: #4f8cff; --green: #10b981;
+    --red: #ef4444; --yellow: #f59e0b; --purple: #a855f7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 30;
+  }
+  .brand { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(79,140,255,.16); color: #93c5fd; }
+  .pill-ok { background: rgba(16,185,129,.18); color: #6ee7b7; }
+  .pill-warn { background: rgba(245,158,11,.18); color: #fcd34d; }
+  .tabs { display: flex; gap: 6px; }
+  .tab-btn {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .tab-btn.active { background: var(--panel-2); color: var(--text); border-color: var(--border); }
+  .wrap { max-width: 1460px; margin: 0 auto; padding: 16px 20px; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 15px 17px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 11px 0; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 7px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:disabled { opacity: .6; cursor: default; filter: none; }
+  .btn-sec { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-green { background: var(--green); }
+  .btn-red { background: var(--red); }
+  .btn-warn { background: var(--yellow); color: #111; }
+  .btn-sm { padding: 4px 9px; font-size: 12px; }
+  input, select { background: #0f141d; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 12.5px; width: 100%; }
+  label { font-size: 11.5px; color: var(--muted); display: block; margin-bottom: 3px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .form-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+  .form-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .form-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .bonus-panel { border: 1px solid var(--border); border-radius: 8px; padding: 9px; margin-bottom: 10px; background: rgba(79,140,255,.04); }
+  .bonus-title { font-size: 11.5px; color: #93c5fd; font-weight: 700; margin-bottom: 7px; display: flex; justify-content: space-between; gap: 8px; }
+  .bonus-note { font-size: 10.5px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+  .plan-layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  .plan-list { max-height: 720px; overflow-y: auto; padding-right: 3px; }
+  .plan-item { border: 1px solid var(--border); border-radius: 9px; padding: 10px 11px; margin-bottom: 8px; background: #101520; cursor: pointer; }
+  .plan-item:hover, .plan-item.active { border-color: var(--accent); background: rgba(79,140,255,.08); }
+  .plan-item-title { font-weight: 700; color: #bfdbfe; margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
+  .plan-item-meta { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .plan-member { border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-bottom: 10px; background: #101520; }
+  .plan-member-head { display: grid; grid-template-columns: minmax(220px, 1fr) auto auto auto; gap: 8px; align-items: end; margin-bottom: 9px; }
+  .plan-rune-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .rune-preview { min-height: 44px; margin-top: 4px; padding: 5px 7px; border-radius: 6px; background: rgba(255,255,255,.025); color: var(--muted); font-size: 10.5px; line-height: 1.45; word-break: break-all; }
+  .plan-gear-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 9px; }
+  .plan-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .plan-message { min-height: 20px; margin-top: 8px; font-size: 11.5px; }
+  @media (max-width: 1100px) { .plan-layout { grid-template-columns: 1fr; } .plan-list { max-height: 280px; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { padding: 4px 8px; border-radius: 6px; font-size: 11.5px; cursor: pointer; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); user-select: none; }
+  .chip.selected { background: rgba(79,140,255,.24); border-color: var(--accent); color: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; background: rgba(255,255,255,.02); }
+  .mon-cell { display: flex; align-items: center; gap: 10px; }
+  .mon-icon {
+    width: 44px; height: 44px; border-radius: 9px; object-fit: cover;
+    border: 2px solid var(--border); background: #0d121a; flex-shrink: 0;
+  }
+  .mon-icon.aw1 { border-color: #a855f7; }
+  .mon-icon.aw2 { border-color: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,.35); }
+  .mon-sub { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .tag { display: inline-block; font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--border); margin-right: 4px; }
+  .tag-aw2 { background: rgba(245,158,11,.2); border-color: #f59e0b; color: #fcd34d; }
+  .tag-aw1 { background: rgba(168,85,247,.2); border-color: #a855f7; color: #d8b4fe; }
+  .pos { color: #34d399; font-size: 11px; margin-left: 2px; }
+  .neg { color: #f87171; font-size: 11px; margin-left: 2px; }
+  .muted { color: var(--muted); }
+  .rune-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .rune-box { background: #101520; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 11.5px; }
+  .rune-title { font-weight: 700; color: #93c5fd; margin-bottom: 3px; display: flex; justify-content: space-between; }
+  .file-row { display: flex; align-items: center; gap: 6px; padding: 5px 8px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; margin-bottom: 4px; }
+  .file-main { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .file-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-meta { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .file-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .file-more { width: 100%; margin-top: 4px; }
+  .log-box {
+    background: #090c12; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    font-family: Consolas, monospace; font-size: 11.5px; height: 220px; overflow-y: auto; white-space: pre-wrap; color: #a7f3d0;
+  }
+  .toast { position: fixed; right: 18px; bottom: 18px; background: #1e293b; border: 1px solid var(--accent); padding: 9px 15px; border-radius: 8px; display: none; z-index: 99; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+  .page-head h2 { font-size: 19px; margin: 0 0 5px; }
+  .page-head p { color: var(--muted); margin: 0; font-size: 12px; line-height: 1.6; }
+  .filters { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(5, minmax(100px, 1fr)); gap: 9px; align-items: end; }
+  .filter-wide { grid-column: span 2; }
+  .filter-actions { display: flex; gap: 7px; align-items: center; }
+  .table-scroll { overflow-x: auto; }
+  .clickable-row { cursor: pointer; }
+  .clickable-row:hover { background: rgba(79,140,255,.07); }
+  .clickable-row.selected { background: rgba(79,140,255,.12); box-shadow: inset 3px 0 var(--accent); }
+  .empty-cell { text-align: center; padding: 28px 10px; color: var(--muted); }
+  .rune-inventory-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+  .rune-detail { position: sticky; top: 76px; }
+  .rune-detail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .rune-visual { background: linear-gradient(135deg, #182236, #101520); border: 1px solid var(--border); border-radius: 10px; padding: 13px; margin-bottom: 11px; }
+  .rune-visual-main { font-size: 18px; font-weight: 700; color: #bfdbfe; margin-bottom: 4px; }
+  .rune-stat-line { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 12px; }
+  .rune-stat-line:last-child { border-bottom: 0; }
+  .sub-roll { padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 12px; }
+  .sub-roll:last-child { border-bottom: 0; }
+  .rune-set-stars { color: var(--yellow); font-weight: 700; }
+  .pagination { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .monster-detail { margin-top: 14px; }
+  .monster-detail-grid { display: grid; grid-template-columns: 180px 1fr; gap: 18px; }
+  .monster-portrait { width: 160px; height: 160px; border-radius: 16px; object-fit: cover; border: 3px solid var(--border); background: #0d121a; }
+  .monster-portrait.aw1 { border-color: var(--purple); }
+  .monster-portrait.aw2 { border-color: var(--yellow); box-shadow: 0 0 18px rgba(245,158,11,.25); }
+  .base-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .base-stat { background: #101520; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+  .base-stat strong { display: block; font-size: 16px; margin-top: 3px; }
+  .slot-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .slot-chips .chip { min-width: 38px; text-align: center; }
+  @media (max-width: 1250px) { .filters { grid-template-columns: repeat(4, minmax(110px, 1fr)); } .filter-wide { grid-column: span 2; } .rune-inventory-layout { grid-template-columns: 1fr; } .rune-detail { position: static; } }
+  @media (max-width: 760px) { .filters { grid-template-columns: repeat(2, 1fr); } .filter-wide { grid-column: span 2; } .monster-detail-grid { grid-template-columns: 1fr; } header { align-items: flex-start; gap: 10px; flex-direction: column; } .tabs { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span data-i18n="⚡ 魔灵召唤桌面助手">⚡ 魔灵召唤桌面助手</span>
+    <span class="pill" id="accBadge" data-i18n="未加载账号">未加载账号</span>
+    <span class="pill pill-warn" id="adminBadge" data-i18n="检测中">检测中</span>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-home', this)" data-i18n="1. 一键抓包导出">1. 一键抓包导出</button>
+    <button class="tab-btn" onclick="switchTab('tab-codex', this)" data-i18n="2. 魔灵图鉴">2. 魔灵图鉴</button>
+    <button class="tab-btn" onclick="switchTab('tab-runes', this)" data-i18n="3. 符文管理">3. 符文管理</button>
+    <button class="tab-btn" onclick="switchTab('tab-single', this)" data-i18n="4. 单魔灵精算">4. 单魔灵精算</button>
+    <button class="tab-btn" onclick="switchTab('tab-dungeons', this)" data-i18n="5. 地下城配装">5. 地下城配装</button>
+  </div>
+  <div class="row">
+    <button class="btn btn-sec btn-sm" id="languageToggle" onclick="toggleLanguage()" aria-label="Switch language">EN / 中文</button>
+    <button class="btn btn-warn btn-sm" id="btnElevate" style="display:none;" onclick="elevateAdmin()" data-i18n="🛡️ 以管理员身份重启">🛡️ 以管理员身份重启</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- TAB 1: 1-Click Steam Exporter -->
+  <div id="tab-home" class="section active">
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <h3 data-i18n="Steam 一键抓包控制面板">Steam 一键抓包控制面板</h3>
+          <div class="row" style="margin-bottom:10px;">
+            <button class="btn btn-sec" onclick="installCert()" data-i18n="① 一键安装根证书">① 一键安装根证书</button>
+            <button class="btn btn-green" id="btnStartExp" onclick="startExporter()" data-i18n="② 启动 Steam 抓包">② 启动 Steam 抓包</button>
+            <button class="btn btn-red" id="btnStopExp" onclick="stopExporter()" style="display:none;" data-i18n="停止抓包并还原 hosts">停止抓包并还原 hosts</button>
+            <button class="btn btn-sec btn-sm" id="btnSyncLatest" onclick="syncLatestData()" data-i18n="🔄 重新导出最新数据">🔄 重新导出最新数据</button>
+            <button class="btn btn-sec btn-sm" onclick="cleanHosts()" data-i18n="清理 hosts">清理 hosts</button>
+          </div>
+          <div class="muted" style="font-size:11.5px;margin:-4px 0 10px;" data-i18n="抓包运行期间会自动同步魔灵升级/升星/觉醒/抽卡/挪仓库、符文与神器强化/出售/装备/掉落及魔力石变化；点击「重新导出最新数据」可立即写盘并刷新账号。">抓包运行期间会自动同步魔灵升级/升星/觉醒/抽卡/挪仓库、符文与神器强化/出售/装备/掉落及魔力石变化；点击「重新导出最新数据」可立即写盘并刷新账号。</div>
+          <div id="diagBox" style="font-size:12px;line-height:1.7;"></div>
+        </div>
+        <div class="card">
+          <h3 data-i18n="战斗报文保存">战斗报文保存</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <select id="battleCaptureMode">
+              <option value="next" data-i18n="仅下一场（收到结果后自动停止）">仅下一场（收到结果后自动停止）</option>
+              <option value="continuous" data-i18n="持续保存（直到手动停止）">持续保存（直到手动停止）</option>
+            </select>
+            <button class="btn btn-green" id="btnBattleCapture" onclick="toggleBattleCapture()" data-i18n="开始保存战斗报文">开始保存战斗报文</button>
+          </div>
+          <div id="battleCaptureStatus" class="muted" style="font-size:11.5px;line-height:1.6;" data-i18n="未启用">未启用</div>
+          <div class="muted" style="font-size:11.5px;margin-top:6px;" data-i18n="只保存 Battle 开头的解密请求/响应；自动战斗和重复战斗也会逐场捕获。文件写入 data/battle_captures/。">只保存 Battle 开头的解密请求/响应；自动战斗和重复战斗也会逐场捕获。文件写入 data/battle_captures/。</div>
+        </div>
+        <div class="card">
+          <h3 data-i18n="本地账号 JSON 文件管理">本地账号 JSON 文件管理</h3>
+          <div class="row" style="margin-bottom:10px;">
+            <input type="file" id="fileInput" accept=".json" style="display:none" onchange="uploadJson(this.files[0]); this.value='';" />
+            <button class="btn btn-sec btn-sm" onclick="document.getElementById('fileInput').click()" data-i18n="📂 手动导入 JSON">📂 手动导入 JSON</button>
+            <button class="btn btn-sec btn-sm" onclick="refreshStatus()" data-i18n="刷新列表">刷新列表</button>
+          </div>
+          <input id="dataFileSearch"  data-i18n-placeholder="搜索文件名..." oninput="resetFilePagination()" style="margin-bottom:8px;" />
+          <div id="dataFilesList"></div>
+        </div>
+        <div class="card">
+          <h3 data-i18n="数据目录">数据目录</h3>
+          <div id="dataDirInfo" class="muted" style="line-height:1.65;margin-bottom:8px;white-space:pre-wrap;"></div>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="dataDirInput"  data-i18n-placeholder="输入新的数据目录绝对路径..." style="flex:1;min-width:260px;" />
+            <select id="dataDirMode" style="width:112px;">
+              <option value="copy" data-i18n="复制数据">复制数据</option>
+              <option value="move" data-i18n="移动数据">移动数据</option>
+            </select>
+            <button class="btn btn-sec btn-sm" onclick="applyDataDir()" data-i18n="应用目录">应用目录</button>
+            <button class="btn btn-sec btn-sm" onclick="resetDataDir()" data-i18n="恢复默认">恢复默认</button>
+          </div>
+          <div class="muted" style="font-size:11.5px;" data-i18n="切换会迁移 data、certs、cache，完成后需要重启软件。抓包运行时不能切换。">切换会迁移 data、certs、cache，完成后需要重启软件。抓包运行时不能切换。</div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h3 data-i18n="实时抓包日志（进岛自动导入账号）">实时抓包日志（进岛自动导入账号）</h3>
+          <div class="log-box" id="logBox" data-i18n="等待启动抓包...">等待启动抓包...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Monster Codex -->
+  <div id="tab-codex" class="section">
+    <div class="page-head">
+      <div><h2 data-i18n="魔灵图鉴">魔灵图鉴</h2><p data-i18n="搜索已拥有魔灵和召唤封印所记录，按属性、星级、觉醒状态筛选；点击行查看基础资料与当前面板。">搜索已拥有魔灵和召唤封印所记录，按属性、星级、觉醒状态筛选；点击行查看基础资料与当前面板。</p></div>
+      <span class="pill" id="codexCountMeta" data-i18n="等待账号数据">等待账号数据</span>
+    </div>
+    <div class="card">
+      <div class="filters">
+        <div class="filter-wide"><label data-i18n="搜索">搜索</label><input id="monSearch"  data-i18n-placeholder="中文名 / 英文名 / 原始名 / 觉醒名 / 定位..." oninput="renderMonsterCodex()" /></div>
+        <div><label data-i18n="属性">属性</label><select id="monElementFilter" onchange="renderMonsterCodex()"><option value="" data-i18n="全部属性">全部属性</option><option data-i18n="火">火</option><option data-i18n="水">水</option><option data-i18n="风">风</option><option data-i18n="光">光</option><option data-i18n="暗">暗</option></select></div>
+        <div><label data-i18n="原星级">原星级</label><select id="monBaseStarsFilter" onchange="renderMonsterCodex()"><option value="" data-i18n="全部">全部</option><option value="1">1★</option><option value="2">2★</option><option value="3">3★</option><option value="4">4★</option><option value="5">5★</option></select></div>
+        <div><label data-i18n="当前星级">当前星级</label><select id="monStarsFilter" onchange="renderMonsterCodex()"><option value="" data-i18n="全部">全部</option><option value="1">1★</option><option value="2">2★</option><option value="3">3★</option><option value="4">4★</option><option value="5">5★</option><option value="6">6★</option></select></div>
+        <div><label data-i18n="当前觉醒">当前觉醒</label><select id="monAwakenFilter" onchange="renderMonsterCodex()"><option value="" data-i18n="全部状态">全部状态</option><option value="0" data-i18n="未觉醒">未觉醒</option><option value="1" data-i18n="已觉醒">已觉醒</option><option value="2" data-i18n="二次觉醒">二次觉醒</option></select></div>
+        <div><label data-i18n="支持二次觉醒">支持二次觉醒</label><select id="monAw2Filter" onchange="renderMonsterCodex()"><option value="" data-i18n="不限">不限</option><option value="yes" data-i18n="是">是</option><option value="no" data-i18n="否">否</option></select></div>
+        <div><label data-i18n="持有情况">持有情况</label><select id="monOwnedFilter" onchange="renderMonsterCodex()"><option value="" data-i18n="已拥有 + 封印所">已拥有 + 封印所</option><option value="owned" data-i18n="仅已拥有">仅已拥有</option><option value="shrine" data-i18n="仅召唤封印所">仅召唤封印所</option></select></div>
+        <div><label data-i18n="定位">定位</label><select id="monRoleFilter" onchange="renderMonsterCodex()"><option value="" data-i18n="全部定位">全部定位</option></select></div>
+        <div class="filter-actions"><button class="btn btn-sec btn-sm" id="resetMonsterFilters" onclick="resetMonsterFilters()" data-i18n="清除筛选">清除筛选</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3><span data-i18n="我的魔灵">我的魔灵</span><span class="muted" id="monListMeta" data-i18n="0 只">0 只</span></h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th data-i18n="魔灵（头像 / 名称 / 觉醒链）">魔灵（头像 / 名称 / 觉醒链）</th><th data-i18n="属性 / 定位">属性 / 定位</th><th data-i18n="原星级 / 当前">原星级 / 当前</th><th data-i18n="当前套装">当前套装</th><th data-i18n="体力">体力</th><th data-i18n="攻击">攻击</th><th data-i18n="防御">防御</th><th data-i18n="速度">速度</th><th data-i18n="暴率 / 暴伤">暴率 / 暴伤</th><th data-i18n="操作">操作</th></tr></thead>
+          <tbody id="monTbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3><span data-i18n="召唤封印所魔灵">召唤封印所魔灵</span><span class="muted" id="shrineCountMeta" data-i18n="0 种">0 种</span></h3>
+      <div class="muted" style="font-size:11.5px;margin:-4px 0 10px;" data-i18n="开启抓包后在游戏内打开一次「召唤封印所」即可自动同步；原星级和觉醒资格来自图鉴资料。">开启抓包后在游戏内打开一次「召唤封印所」即可自动同步；原星级和觉醒资格来自图鉴资料。</div>
+      <div class="table-scroll" style="max-height:360px;overflow-y:auto;">
+        <table><thead><tr><th data-i18n="魔灵（头像 / 名称 / 觉醒链）">魔灵（头像 / 名称 / 觉醒链）</th><th data-i18n="属性 / 定位">属性 / 定位</th><th data-i18n="原星级">原星级</th><th data-i18n="支持二觉">支持二觉</th><th data-i18n="数量">数量</th><th data-i18n="操作">操作</th></tr></thead><tbody id="shrineTbody"></tbody></table>
+      </div>
+    </div>
+    <div class="card monster-detail" id="monsterDetail"></div>
+  </div>
+
+  <!-- TAB 3: Rune Inventory -->
+  <div id="tab-runes" class="section">
+    <div class="page-head">
+      <div><h2 data-i18n="符文管理">符文管理</h2><p data-i18n="按游戏内方式浏览全部符文：槽位、套装、主副属性、佩戴状态与强化等级均可筛选。当前为导出数据快照，仅查看，不直接修改游戏。">按游戏内方式浏览全部符文：槽位、套装、主副属性、佩戴状态与强化等级均可筛选。当前为导出数据快照，仅查看，不直接修改游戏。</p></div>
+      <span class="pill" id="runeCountMeta" data-i18n="等待账号数据">等待账号数据</span>
+    </div>
+    <div class="rune-inventory-layout">
+      <div class="card" style="min-width:0;">
+        <div class="slot-chips" id="runeSlotChips" style="margin-bottom:11px;"></div>
+        <div class="filters" style="grid-template-columns:repeat(4,minmax(100px,1fr));">
+          <div class="filter-wide"><label data-i18n="搜索">搜索</label><input id="runeSearch"  data-i18n-placeholder="符文编号 / 主属性 / 副属性 / 佩戴魔灵..." oninput="RUNE_PAGE=1;renderRuneManager()" /></div>
+          <div><label data-i18n="套装">套装</label><select id="runeSetFilter" onchange="RUNE_PAGE=1;renderRuneManager()"><option value="" data-i18n="全部套装">全部套装</option></select></div>
+          <div><label data-i18n="星级">星级</label><select id="runeStarsFilter" onchange="RUNE_PAGE=1;renderRuneManager()"><option value="" data-i18n="全部">全部</option><option value="1">1★</option><option value="2">2★</option><option value="3">3★</option><option value="4">4★</option><option value="5">5★</option><option value="6">6★</option></select></div>
+          <div><label data-i18n="主属性">主属性</label><select id="runeMainFilter" onchange="RUNE_PAGE=1;renderRuneManager()"><option value="" data-i18n="全部主属性">全部主属性</option></select></div>
+          <div><label data-i18n="副属性">副属性</label><select id="runeSubFilter" onchange="RUNE_PAGE=1;renderRuneManager()"><option value="" data-i18n="全部副属性">全部副属性</option></select></div>
+          <div><label data-i18n="佩戴状态">佩戴状态</label><select id="runeOwnerFilter" onchange="RUNE_PAGE=1;renderRuneManager()"><option value="" data-i18n="全部符文">全部符文</option><option value="equipped" data-i18n="已装备">已装备</option><option value="inventory" data-i18n="仓库中">仓库中</option></select></div>
+          <div><label data-i18n="强化等级">强化等级</label><select id="runeUpgradeFilter" onchange="RUNE_PAGE=1;renderRuneManager()"><option value="" data-i18n="全部">全部</option><option value="15">+15</option><option value="12">+12</option><option value="9">+9</option><option value="6">+6</option><option value="3">+3</option><option value="0">+0</option><option value="unmax" data-i18n="未满强">未满强</option></select></div>
+          <div><label data-i18n="符文类型">符文类型</label><select id="runeAncientFilter" onchange="RUNE_PAGE=1;renderRuneManager()"><option value="" data-i18n="普通 + 古代">普通 + 古代</option><option value="normal" data-i18n="仅普通">仅普通</option><option value="ancient" data-i18n="仅古代">仅古代</option></select></div>
+          <div><label data-i18n="最低效率">最低效率</label><input id="runeMinEff" type="number" min="0" max="200" step="1"  data-i18n-placeholder="例如 80" oninput="RUNE_PAGE=1;renderRuneManager()" /></div>
+          <div><label data-i18n="排序">排序</label><select id="runeSort" onchange="RUNE_PAGE=1;renderRuneManager()"><option value="efficiency_desc" data-i18n="效率从高到低">效率从高到低</option><option value="efficiency_asc" data-i18n="效率从低到高">效率从低到高</option><option value="id_desc" data-i18n="编号从新到旧">编号从新到旧</option><option value="id_asc" data-i18n="编号从旧到新">编号从旧到新</option><option value="upgrade_desc" data-i18n="强化从高到低">强化从高到低</option><option value="stars_desc" data-i18n="星级从高到低">星级从高到低</option></select></div>
+          <div class="filter-actions"><button class="btn btn-sec btn-sm" id="resetRuneFilters" onclick="resetRuneFilters()" data-i18n="清除筛选">清除筛选</button></div>
+        </div>
+        <div class="table-scroll" style="margin-top:12px;">
+          <table><thead><tr><th data-i18n="槽位">槽位</th><th data-i18n="套装 / 星级">套装 / 星级</th><th data-i18n="主属性">主属性</th><th data-i18n="副属性">副属性</th><th data-i18n="效率">效率</th><th data-i18n="当前佩戴">当前佩戴</th></tr></thead><tbody id="runeTbody"></tbody></table>
+        </div>
+        <div class="pagination"><span class="muted" id="runePageMeta"></span><div class="row"><button class="btn btn-sec btn-sm" id="runePrevBtn" onclick="changeRunePage(-1)" data-i18n="上一页">上一页</button><button class="btn btn-sec btn-sm" id="runeNextBtn" onclick="changeRunePage(1)" data-i18n="下一页">下一页</button></div></div>
+      </div>
+      <div class="card rune-detail" id="runeDetail"><div class="muted" data-i18n="选择左侧符文查看完整属性。">选择左侧符文查看完整属性。</div></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: Single Monster Optimizer -->
+  <div id="tab-single" class="section">
+    <div class="grid-2">
+      <div class="card">
+        <h3 data-i18n="单魔灵精算约束">单魔灵精算约束</h3>
+        <div style="margin-bottom:9px;">
+          <label data-i18n="选择魔灵">选择魔灵</label>
+          <select id="singleMonster"></select>
+        </div>
+        <div style="margin-bottom:9px;">
+          <label data-i18n="优化目标">优化目标</label>
+          <select id="singleObj">
+            <option value="damage" data-i18n="攻击伤害期望最大">攻击伤害期望最大</option>
+            <option value="spd_dmg" data-i18n="速度加成伤害最大">速度加成伤害最大</option>
+            <option value="hp_dmg" data-i18n="体力加成伤害最大">体力加成伤害最大</option>
+            <option value="def_dmg" data-i18n="防御加成伤害最大">防御加成伤害最大</option>
+            <option value="ehp" data-i18n="有效肉度 (EHP) 最大">有效肉度 (EHP) 最大</option>
+            <option value="spd" data-i18n="极限速度最大">极限速度最大</option>
+            <option value="efficiency" data-i18n="平均符文效率最大">平均符文效率最大</option>
+          </select>
+        </div>
+        <div class="bonus-panel">
+          <div class="bonus-title"><span data-i18n="浮空城固定加成">浮空城固定加成</span><span class="muted" data-i18n="按游戏实际等级填写">按游戏实际等级填写</span></div>
+          <div class="form-3">
+            <div><label data-i18n="体力塔 %">体力塔 %</label><input type="number" id="towerHp" value="0" min="0" max="20" oninput="saveTowerInputs()" /></div>
+            <div><label data-i18n="攻击塔 %">攻击塔 %</label><input type="number" id="towerAtk" value="0" min="0" max="20" oninput="saveTowerInputs()" /></div>
+            <div><label data-i18n="防御塔 %">防御塔 %</label><input type="number" id="towerDef" value="0" min="0" max="20" oninput="saveTowerInputs()" /></div>
+            <div><label data-i18n="速度塔 %">速度塔 %</label><input type="number" id="towerSpd" value="15" min="0" max="15" oninput="saveTowerInputs()" /></div>
+            <div><label data-i18n="暴伤塔 %">暴伤塔 %</label><input type="number" id="towerCd" value="0" min="0" max="25" oninput="saveTowerInputs()" /></div>
+            <div><label data-i18n="火属性塔 %">火属性塔 %</label><input type="number" id="towerFireAtk" value="0" min="0" max="21" oninput="saveTowerInputs()" /></div>
+            <div><label data-i18n="水属性塔 %">水属性塔 %</label><input type="number" id="towerWaterAtk" value="0" min="0" max="21" oninput="saveTowerInputs()" /></div>
+            <div><label data-i18n="风属性塔 %">风属性塔 %</label><input type="number" id="towerWindAtk" value="0" min="0" max="21" oninput="saveTowerInputs()" /></div>
+            <div><label data-i18n="光属性塔 %">光属性塔 %</label><input type="number" id="towerLightAtk" value="0" min="0" max="21" oninput="saveTowerInputs()" /></div>
+            <div><label data-i18n="暗属性塔 %">暗属性塔 %</label><input type="number" id="towerDarkAtk" value="0" min="0" max="21" oninput="saveTowerInputs()" /></div>
+          </div>
+          <div class="bonus-note" data-i18n="导出 JSON 不含建筑等级，因此塔加成需手动填写并自动保存在本机。仅应用当前魔灵对应属性的攻击塔。">导出 JSON 不含建筑等级，因此塔加成需手动填写并自动保存在本机。仅应用当前魔灵对应属性的攻击塔。</div>
+        </div>
+        <div style="margin-bottom:9px;">
+          <label data-i18n="必选套装（总件数 ≤ 6）">必选套装（总件数 ≤ 6）</label>
+          <div id="singleSetChips" class="chips"></div>
+        </div>
+        <div class="form-2" style="margin-bottom:9px;">
+          <div>
+            <label data-i18n="2号位主属性">2号位主属性</label>
+            <select id="slot2Main"><option value="" data-i18n="不限">不限</option><option value="8" data-i18n="速度">速度</option><option value="4" data-i18n="攻击%">攻击%</option><option value="2" data-i18n="体力%">体力%</option><option value="6" data-i18n="防御%">防御%</option></select>
+          </div>
+          <div>
+            <label data-i18n="4号位主属性">4号位主属性</label>
+            <select id="slot4Main"><option value="" data-i18n="不限">不限</option><option value="10" data-i18n="暴伤%">暴伤%</option><option value="9" data-i18n="暴率%">暴率%</option><option value="2" data-i18n="体力%">体力%</option><option value="4" data-i18n="攻击%">攻击%</option><option value="6" data-i18n="防御%">防御%</option></select>
+          </div>
+        </div>
+        <div class="form-2" style="margin-bottom:9px;">
+          <div>
+            <label data-i18n="6号位主属性">6号位主属性</label>
+            <select id="slot6Main"><option value="" data-i18n="不限">不限</option><option value="4" data-i18n="攻击%">攻击%</option><option value="2" data-i18n="体力%">体力%</option><option value="6" data-i18n="防御%">防御%</option><option value="12" data-i18n="命中%">命中%</option><option value="11" data-i18n="抵抗%">抵抗%</option></select>
+          </div>
+          <div>
+            <label data-i18n="每槽位深度">每槽位深度</label>
+            <input type="number" id="perSlotLimit" value="20" min="8" max="36" />
+          </div>
+        </div>
+        <label data-i18n="最低面板要求">最低面板要求</label>
+        <div class="form-4" style="margin-bottom:10px;">
+          <div><label data-i18n="体力≥">体力≥</label><input type="number" id="min_hp" /></div>
+          <div><label data-i18n="攻击≥">攻击≥</label><input type="number" id="min_atk" /></div>
+          <div><label data-i18n="防御≥">防御≥</label><input type="number" id="min_def" /></div>
+          <div><label data-i18n="速度≥">速度≥</label><input type="number" id="min_spd" /></div>
+          <div><label data-i18n="暴率≥">暴率≥</label><input type="number" id="min_cr" /></div>
+          <div><label data-i18n="暴伤≥">暴伤≥</label><input type="number" id="min_cd" /></div>
+          <div><label data-i18n="抵抗≥">抵抗≥</label><input type="number" id="min_res" /></div>
+          <div><label data-i18n="命中≥">命中≥</label><input type="number" id="min_acc" /></div>
+        </div>
+        <div class="row" style="margin-bottom:11px;font-size:12px;">
+          <label style="display:flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" id="sim15" checked style="width:auto;" />模拟+15主属性</label>
+          <label style="display:flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" id="incEq" checked style="width:auto;" />含已装备</label>
+          <label style="display:flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" id="useLocks" checked style="width:auto;" />避开锁定</label>
+        </div>
+        <button class="btn" style="width:100%;padding:9px;" onclick="runSingleOptimize()" data-i18n="开始 Rust 极速求解">开始 Rust 极速求解</button>
+      </div>
+      <div>
+        <div class="card">
+          <h3><span data-i18n="最优搭配结果">最优搭配结果</span><span class="muted" id="singleMeta" data-i18n="等待计算...">等待计算...</span></h3>
+          <div id="singleResultsBox" class="muted" data-i18n="请在左侧选择魔灵并点击求解。">请在左侧选择魔灵并点击求解。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: Manual Dungeon Loadouts -->
+  <div id="tab-dungeons" class="section">
+    <div class="plan-layout">
+      <div class="card">
+        <h3><span data-i18n="地下城配装方案">地下城配装方案</span><button class="btn btn-sm" onclick="newDungeonPlan()" data-i18n="＋ 新建">＋ 新建</button></h3>
+        <div class="muted" style="font-size:11px;margin-bottom:9px;" data-i18n="手动保存队伍、队长和每只魔灵的符文/神器/遗物；选择魔灵会自动载入当前配装，可再手动调整。不会自动推荐，也不会直接改动游戏。">手动保存队伍、队长和每只魔灵的符文/神器/遗物；选择魔灵会自动载入当前配装，可再手动调整。不会自动推荐，也不会直接改动游戏。</div>
+        <select id="planDungeonFilter" onchange="renderPlanList()" style="margin-bottom:7px;"><option value="" data-i18n="全部地下城">全部地下城</option></select>
+        <input id="planSearch"  data-i18n-placeholder="搜索方案名、魔灵或备注..." oninput="renderPlanList()" style="margin-bottom:9px;" />
+        <div id="planList" class="plan-list muted" data-i18n="暂无配装方案。">暂无配装方案。</div>
+      </div>
+      <div class="card">
+        <h3><span data-i18n="方案编辑">方案编辑</span><span class="muted" id="planEditorMeta" data-i18n="未选择方案">未选择方案</span></h3>
+        <div class="form-3" style="margin-bottom:9px;">
+          <div><label data-i18n="地下城">地下城</label><select id="planDungeon" onchange="updatePlanDungeon(this.value)"></select></div>
+          <div><label data-i18n="方案名称">方案名称</label><input id="planName"  data-i18n-placeholder="例如：巨人稳定手动队" oninput="CURRENT_PLAN && (CURRENT_PLAN.name = this.value)" /></div>
+          <div><label data-i18n="队伍人数">队伍人数</label><input id="planMemberCount" value="0" disabled /></div>
+        </div>
+        <div id="planMembers"></div>
+        <label data-i18n="方案备注">方案备注</label>
+        <textarea id="planNotes" rows="3" placeholder="出手顺序、技能要求、翻车点、手动操作等" style="width:100%;background:#0f141d;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 9px;font-size:12.5px;resize:vertical;" oninput="CURRENT_PLAN && (CURRENT_PLAN.notes = this.value)"></textarea>
+        <div class="plan-actions">
+          <button class="btn" onclick="saveCurrentDungeonPlan()" data-i18n="💾 保存方案">💾 保存方案</button>
+          <button class="btn btn-sec" onclick="duplicateCurrentDungeonPlan()" data-i18n="复制方案">复制方案</button>
+          <button class="btn btn-red" id="deletePlanBtn" onclick="deleteCurrentDungeonPlan()" data-i18n="删除">删除</button>
+          <button class="btn btn-sec" onclick="addPlanMember()" data-i18n="＋ 添加魔灵">＋ 添加魔灵</button>
+        </div>
+        <div id="planMessage" class="plan-message muted"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+window.SW_API_TOKEN = "__SW_API_TOKEN__";
+</script>
+<script>
+let LANG = (() => { try { return localStorage.getItem('sw-toolkit-language') === 'zh' ? 'zh' : 'en'; } catch (_) { return 'en'; } })();
+const I18N = {
+  "抓包运行期间会自动同步魔灵升级/升星/觉醒/抽卡/挪仓库、符文与神器强化/出售/装备/掉落及魔力石变化；点击「重新导出最新数据」可立即写盘并刷新账号。": "While capture is active, monster upgrades, awakening, summons, storage, runes, artifacts and crystals sync automatically. Click “Export Latest Data” to write and refresh immediately.",
+  "只保存 Battle 开头的解密请求/响应；自动战斗和重复战斗也会逐场捕获。文件写入 data/battle_captures/。": "Only decrypted requests/responses beginning with Battle are saved, including auto and repeat battles. Files are written to data/battle_captures/.",
+  "手动保存队伍、队长和每只魔灵的符文/神器/遗物；选择魔灵会自动载入当前配装，可再手动调整。不会自动推荐，也不会直接改动游戏。": "Save teams, leaders, runes, artifacts and relics manually. Selecting a monster loads its current build for editing. No automatic recommendations or game changes.",
+  "按游戏内方式浏览全部符文：槽位、套装、主副属性、佩戴状态与强化等级均可筛选。当前为导出数据快照，仅查看，不直接修改游戏。": "Browse exported runes by slot, set, stats, owner and upgrade. This is a read-only snapshot and does not modify the game.",
+  "导出 JSON 不含建筑等级，因此塔加成需手动填写并自动保存在本机。仅应用当前魔灵对应属性的攻击塔。": "Export JSON omits building levels. Enter tower bonuses manually; they are saved locally. Only the monster’s elemental ATK tower applies.",
+  "搜索已拥有魔灵和召唤封印所记录，按属性、星级、觉醒状态筛选；点击行查看基础资料与当前面板。": "Search owned monsters and shrine records. Filter by element, stars and awakening; click a row for base and current stats.",
+  "当前装备：主属性计入；遗物独特效果计入；神器副效果不改变静态面板（速度增加效果单独显示）": "Equipped: main stats and unique relic effects count; artifact secondary effects do not change static stats (SPD buff shown separately).",
+  "切换会迁移 data、certs、cache，完成后需要重启软件。抓包运行时不能切换。": "Switching migrates data, certs and cache, then requires a restart. It is unavailable while capture is running.",
+  "开启抓包后在游戏内打开一次「召唤封印所」即可自动同步；原星级和觉醒资格来自图鉴资料。": "Start capture and open the Summoning Shrine in-game once to sync. Base stars and awakening eligibility come from the codex.",
+  "暂无召唤封印所数据（启动抓包并在游戏内打开一次召唤封印所建筑即可自动捕获）": "No shrine data. Start capture and open the Summoning Shrine in-game.",
+  "方案已保存到 data/dungeon_plans.json": "Plan saved to data/dungeon_plans.json",
+  "中文名 / 英文名 / 原始名 / 觉醒名 / 定位...": "Chinese / English / base / awakened name / role...",
+  "符文编号 / 主属性 / 副属性 / 佩戴魔灵...": "Rune ID / main stat / substats / owner...",
+  "暂无账号 JSON 文件，请先抓包导出或手动导入。": "No account JSON files. Capture or import one first.",
+  "请先启动 Steam 抓包，再开启战斗报文保存": "Start Steam capture before battle capture",
+  "检测到 198.18.x.x Fake-IP": "198.18.x.x Fake-IP detected",
+  "暂无配装方案。点击「新建」开始手动配装。": "No dungeon plans yet. Click “New” to start a manual loadout.",
+  "。\\n\\n确定只保存魔灵、不保存符文吗？": ".\\n\\nSave monsters without runes?",
+  "正常公网 IP（已绕过 Fake-IP）": "Public IP (Fake-IP bypassed)",
+  "出手顺序、技能要求、翻车点、手动操作等": "Turn order, skill requirements, failure points, manual steps...",
+  "请先加载账号数据，再选择魔灵和符文。": "Load account data before selecting monsters and runes.",
+  "魔灵（头像 / 名称 / 觉醒链）": "Monster (icon / name / awakening chain)",
+  "实时抓包日志（进岛自动导入账号）": "Live Capture Log (auto-import on island entry)",
+  "请选择左侧方案，或点击「新建」。": "Select a plan on the left or click “New”.",
+  "未获取（点击右上角一键提权重启）": "Not granted (use Restart as Administrator above)",
+  "封印所记录不包含个体等级与配装。": "Shrine records do not include individual levels or builds.",
+  "beneficial_block": "Buff Blocker",
+  "仅下一场（收到结果后自动停止）": "Next battle only (stop after result)",
+  "输入新的数据目录绝对路径...": "Enter an absolute data directory path...",
+  "未安装（点上方 ① 一键安装）": "Not installed (click ① above)",
+  "数据目录已切换，请重启软件生效": "Data directory changed; restart to apply",
+  "没有符合筛选条件的已拥有魔灵。": "No owned monsters match the filters.",
+  "没有符合筛选条件的封印所魔灵。": "No shrine monsters match the filters.",
+  "Steam 一键抓包控制面板": "Steam Capture Control",
+  "本地账号 JSON 文件管理": "Local Account JSON Files",
+  "请在左侧选择魔灵并点击求解。": "Select a monster on the left and run the optimizer.",
+  "搜索方案名、魔灵或备注...": "Search plans, monsters or notes...",
+  "输入新的 JSON 文件名：": "Enter a new JSON filename: ",
+  "② 启动 Steam 抓包": "② Start Steam Capture",
+  "停止抓包并还原 hosts": "Stop Capture & Restore hosts",
+  "选择左侧符文查看完整属性。": "Select a rune to view all stats.",
+  "有效肉度 (EHP) 最大": "Maximize effective HP (EHP)",
+  "必选套装（总件数 ≤ 6）": "Required sets (≤ 6 pieces)",
+  "速度、技能要求、出手顺序等": "Speed, skill requirements, turn order...",
+  "已受 Windows 信任": "Trusted by Windows",
+  "确定将数据目录切换到：\\n": "Switch data directory to:\\n",
+  "移动（原目录数据会被移走）": "Move (remove source data)",
+  "持续保存（直到手动停止）": "Continuous (until stopped)",
+  "开始 Rust 极速求解": "Run Rust Optimizer",
+  "没有符合筛选条件的符文。": "No runes match the filters.",
+  "🛡️ 以管理员身份重启": "🛡️ Restart as Administrator",
+  "📂 手动导入 JSON": "📂 Import JSON",
+  "普通权限（抓包需提权）": "Standard user (capture requires elevation)",
+  "复制（保留原目录数据）": "Copy (keep source data)",
+  " 吗？此操作不可恢复。": "? This cannot be undone.",
+  "未找到该符文的佩戴魔灵": "Rune owner not found",
+  "Rust 求解中...": "Rust optimizer running...",
+  "🔄 重新导出最新数据": "🔄 Export Latest Data",
+  "例如：巨人稳定手动队": "e.g. Reliable Giants manual team",
+  "队伍最多 6 只魔灵": "A team can have at most 6 monsters",
+  "boss_nuker": "Boss Nuker",
+  "1. 一键抓包导出": "1. Steam Export",
+  "① 一键安装根证书": "① Install Root Certificate",
+  "等待启动抓包...": "Waiting for capture to start...",
+  "已拥有 + 封印所": "Owned + shrine",
+  "按游戏实际等级填写": "Enter your in-game levels",
+  "巨人地下城 B10": "Giants Keep B10",
+  "龙之地下城 B10": "Dragon's Lair B10",
+  "死亡地下城 B10": "Necropolis B10",
+  "确定删除配装方案「": "Delete plan “",
+  "请先新建或选择方案": "Create or select a plan first",
+  "以下魔灵没有符文：": "These monsters have no runes: ",
+  "hosts 状态：": "hosts: ",
+  "\\n\\n迁移模式：": "\\n\\nMigration mode: ",
+  "确定删除历史文件 ": "Delete historical file ",
+  "Barion 效率": "Barion efficiency",
+  " 组合 · 耗时 ": " combinations · ",
+  "请先加载账号数据！": "Load account data first!",
+  "atb_boost": "ATK Bar Booster",
+  "def_break": "DEF Breaker",
+  "魔灵召唤桌面助手": "Summoners War Desktop Assistant",
+  "4. 单魔灵精算": "4. Single Monster Optimizer",
+  "5. 地下城配装": "5. Dungeon Loadouts",
+  "清理 hosts": "Clean hosts",
+  "开始保存战斗报文": "Start Battle Capture",
+  "搜索文件名...": "Search filenames...",
+  "原星级 / 当前": "Base / Current stars",
+  "攻击伤害期望最大": "Maximize expected damage",
+  "速度加成伤害最大": "Maximize SPD scaling damage",
+  "体力加成伤害最大": "Maximize HP scaling damage",
+  "防御加成伤害最大": "Maximize DEF scaling damage",
+  "平均符文效率最大": "Maximize average rune efficiency",
+  "模拟+15主属性": "Simulate +15 main stat",
+  "请先加载账号数据": "Load account data first",
+  "当前方案尚未保存": "This plan has not been saved",
+  "数据目录没有变化": "Data directory unchanged",
+  "没有匹配的文件。": "No matching files.",
+  "显示更多（剩余 ": "Show more (",
+  "未装备神器/遗物": "No artifacts/relics equipped",
+  "停止保存战斗报文": "Stop Battle Capture",
+  "暂无觉醒名称资料": "No awakening name data",
+  "速度增加效果 +": "SPD buff +",
+  "Material": "Material",
+  "stripper": "Stripper",
+  "cleanser": "Cleanser",
+  "multihit": "Multi-Hit",
+  "2. 魔灵图鉴": "2. Monster Codex",
+  "3. 符文管理": "3. Rune Inventory",
+  "属性 / 定位": "Element / Role",
+  "暴率 / 暴伤": "CRI / CRI Dmg",
+  "召唤封印所魔灵": "Summoning Shrine Monsters",
+  "普通 + 古代": "Normal + Ancient",
+  "套装 / 星级": "Set / Stars",
+  "单魔灵精算约束": "Single Monster Constraints",
+  "浮空城固定加成": "Sky Tower Bonuses",
+  "等待计算...": "Waiting for calculation...",
+  "地下城配装方案": "Dungeon Loadout Plans",
+  "暂无配装方案。": "No dungeon plans yet.",
+  "塔尔塔罗斯迷宫": "Tartarus Labyrinth",
+  "配装方案已删除": "Dungeon plan deleted",
+  "配装方案已保存": "Dungeon plan saved",
+  "443 端口：": "Port 443: ",
+  "DNS 解析：": "DNS: ",
+  "请输入数据目录": "Enter a data directory",
+  "进入单魔灵精算": "Optimize This Monster",
+  "该符文在仓库中": "This rune is in storage",
+  "恢复/护盾 +": "Healing/shield +",
+  "Defense": "Defense",
+  "Support": "Support",
+  "support": "Support",
+  "一键抓包导出": "Steam Export",
+  "战斗报文保存": "Battle Log Capture",
+  "等待账号数据": "Waiting for account data",
+  "支持二次觉醒": "Supports SA",
+  "仅召唤封印所": "Shrine only",
+  "效率从高到低": "Efficiency: high to low",
+  "效率从低到高": "Efficiency: low to high",
+  "编号从新到旧": "ID: newest first",
+  "编号从旧到新": "ID: oldest first",
+  "强化从高到低": "Upgrade: high to low",
+  "星级从高到低": "Stars: high to low",
+  "极限速度最大": "Maximize speed",
+  "火属性塔 %": "Fire Tower %",
+  "水属性塔 %": "Water Tower %",
+  "风属性塔 %": "Wind Tower %",
+  "光属性塔 %": "Light Tower %",
+  "暗属性塔 %": "Dark Tower %",
+  "2号位主属性": "Slot 2 main stat",
+  "4号位主属性": "Slot 4 main stat",
+  "6号位主属性": "Slot 6 main stat",
+  "最低面板要求": "Minimum Stats",
+  "最优搭配结果": "Best Builds",
+  "💾 保存方案": "💾 Save Plan",
+  "＋ 添加魔灵": "＋ Add Monster",
+  "载入当前配装": "Load Current Build",
+  "请先选择魔灵": "Select a monster first",
+  "管理员权限：": "Administrator: ",
+  "本地根证书：": "Root certificate: ",
+  "默认安装模式": "Default install",
+  "[自动导出]": "[auto-export]",
+  "已重命名为 ": "Renamed to ",
+  "无浮空城加成": "No Sky Tower bonuses",
+  "同步中...": "Syncing...",
+  "种 · 共 ": "types · ",
+  "封印所 × ": "Shrine × ",
+  "模拟 +15": "Simulate +15",
+  "定位佩戴魔灵": "Find Owner",
+  "伤害/EHP": "Damage/EHP",
+  "Attack": "Attack",
+  "healer": "Healer",
+  "未加载账号": "No account loaded",
+  "地下城配装": "Dungeon Loadouts",
+  "单魔灵精算": "Single Monster Optimizer",
+  "全部主属性": "All main stats",
+  "全部副属性": "All substats",
+  "例如 80": "e.g. 80",
+  "体力塔 %": "HP Tower %",
+  "攻击塔 %": "ATK Tower %",
+  "防御塔 %": "DEF Tower %",
+  "速度塔 %": "SPD Tower %",
+  "暴伤塔 %": "CRI Dmg Tower %",
+  "每槽位深度": "Candidates per slot",
+  "全部地下城": "All dungeons",
+  "未选择方案": "No plan selected",
+  "未选择符文": "No rune selected",
+  "精灵地下城": "Rift Beast",
+  "请选择魔灵": "Select a monster",
+  "该魔灵备注": "Monster notes",
+  " 当前配装": "",
+  "未命名方案": "Untitled plan",
+  "管理员模式": "Administrator",
+  "最近导出：": "Last export: ",
+  "实时同步 ": "Live syncs ",
+  "自定义目录": "Custom directory",
+  "当前目录：": "Data root: ",
+  "默认目录：": "Default: ",
+  "配置文件：": "Config: ",
+  "正在保存：": "Saving: ",
+  "最近文件：": "Latest file: ",
+  "导入成功！": "Imported successfully!",
+  "魔灵 / ": "monsters / ",
+  " 个，共 ": "–",
+  "共 0 个": "0 total",
+  "固定加成：": "Bonuses: ",
+  "命中/抵抗": "ACC/RES",
+  "遗物增伤 ": "Relic damage +",
+  "遗物减伤 ": "Relic mitigation +",
+  "魔灵图鉴": "Monster Codex",
+  "符文管理": "Rune Inventory",
+  "刷新列表": "Refresh List",
+  "数据目录": "Data Directory",
+  "复制数据": "Copy data",
+  "移动数据": "Move data",
+  "应用目录": "Apply Directory",
+  "恢复默认": "Reset to Default",
+  "全部属性": "All elements",
+  "当前星级": "Current stars",
+  "当前觉醒": "Current awakening",
+  "全部状态": "All states",
+  "二次觉醒": "Second awakening",
+  "持有情况": "Ownership",
+  "仅已拥有": "Owned only",
+  "全部定位": "All roles",
+  "清除筛选": "Clear filters",
+  "我的魔灵": "My Monsters",
+  "当前套装": "Current sets",
+  "支持二觉": "SA",
+  "全部套装": "All sets",
+  "佩戴状态": "Equipped",
+  "全部符文": "All runes",
+  "强化等级": "Upgrade",
+  "符文类型": "Rune type",
+  "最低效率": "Min efficiency",
+  "当前佩戴": "Current owner",
+  "选择魔灵": "Select monster",
+  "优化目标": "Objective",
+  "含已装备": "Include equipped",
+  "避开锁定": "Avoid locked",
+  "＋ 新建": "＋ New",
+  "方案编辑": "Plan Editor",
+  "方案名称": "Plan name",
+  "队伍人数": "Team size",
+  "方案备注": "Plan notes",
+  "复制方案": "Duplicate Plan",
+  "无副属性": "No substats",
+  "次元突袭": "Dimensional Raid",
+  "已不存在": "no longer exists",
+  "号位符文": "Rune",
+  "已载入 ": "Loaded current build for ",
+  "（副本）": " (copy)",
+  "请求失败": "Request failed",
+  "存在残留": "Leftover entries",
+  "尚未导出": "Never",
+  "便携模式": "Portable",
+  "未知时间": "Unknown time",
+  "已删除 ": "Deleted ",
+  "已加载 ": "Loaded ",
+  "原始: ": "Base: ",
+  "觉醒: ": "Awakened: ",
+  "二觉: ": "SA: ",
+  "魔灵详情": "Monster Details",
+  "持有 #": "Owned #",
+  "未知定位": "Unknown role",
+  "当前面板": "Current Stats",
+  "已装备 ": "",
+  " 个符文": " runes equipped",
+  "符文详情": "Rune Details",
+  "固有属性": "Inherent stat",
+  "副属性（": "Substats (",
+  "none": "None",
+  "tank": "Tank",
+  "检测中": "Checking",
+  "未启用": "Not enabled",
+  "原星级": "Base stars",
+  "未觉醒": "Not awakened",
+  "已觉醒": "Awakened",
+  "0 只": "0 monsters",
+  "0 种": "0 types",
+  "主属性": "Main stat",
+  "副属性": "Substats",
+  "已装备": "Equipped",
+  "仓库中": "In storage",
+  "未满强": "Not max",
+  "仅普通": "Normal only",
+  "仅古代": "Ancient only",
+  "上一页": "Previous",
+  "下一页": "Next",
+  "体力≥": "HP ≥",
+  "攻击≥": "ATK ≥",
+  "防御≥": "DEF ≥",
+  "速度≥": "SPD ≥",
+  "暴率≥": "CRI ≥",
+  "暴伤≥": "CRI Dmg ≥",
+  "抵抗≥": "RES ≥",
+  "命中≥": "ACC ≥",
+  "地下城": "Dungeon",
+  "研磨+": "Grind +",
+  "当前：": "Owner: ",
+  "」吗？": "”?",
+  "个符文": "runes",
+  "已获取": "Granted",
+  "被占用": "In use",
+  "模式：": "Mode: ",
+  "重命名": "Rename",
+  " 个）": " remaining)",
+  "不支持": "No",
+  "已锁定": " · Locked",
+  "已附魔": "Enchanted",
+  " 精算": " Optimize",
+  "评估 ": "Evaluated ",
+  " ms": " ms",
+  "dps": "Damage Dealer",
+  "dot": "Damage over Time",
+  "搜索": "Search",
+  "属性": "Element",
+  "全部": "All",
+  "不限": "Any",
+  "定位": "Role",
+  "体力": "HP",
+  "攻击": "ATK",
+  "防御": "DEF",
+  "速度": "SPD",
+  "操作": "Actions",
+  "数量": "Quantity",
+  "套装": "Set",
+  "星级": "Stars",
+  "排序": "Sort",
+  "槽位": "Slot",
+  "效率": "Efficiency",
+  "删除": "Delete",
+  "仓库": "Storage",
+  "固有": "Inherent",
+  "主 ": "Main ",
+  "深渊": "Abyss",
+  "复制": "Duplicate",
+  "队长": "Leader",
+  "移除": "Remove",
+  "神器": "Artifact",
+  "遗物": "Relic",
+  "魔灵": "monsters",
+  "可用": "Available",
+  "正常": "OK",
+  " 次": "",
+  "未知": "Unknown",
+  "加载": "Load",
+  "火塔": "Fire tower",
+  "水塔": "Water tower",
+  "风塔": "Wind tower",
+  "光塔": "Light tower",
+  "暗塔": "Dark tower",
+  " 条": " records",
+  "符文": "runes",
+  "散件": "Broken",
+  "精算": "Optimize",
+  "支持": "Yes",
+  "详情": "Details",
+  "基础": "Base ",
+  "古代": "Ancient",
+  "号位": "",
+  "第 ": "",
+  " 页": "",
+  "明细": "Details",
+  "HP": "HP",
+  "cc": "Crowd Control",
+  "火": "Fire",
+  "水": "Water",
+  "风": "Wind",
+  "光": "Light",
+  "暗": "Dark",
+  "是": "Yes",
+  "否": "No",
+  "空": "Empty",
+  "无": "None",
+  "只": " total",
+  "–": "–"
+};
+const HTML_I18N = {};
+function t(text) { return LANG === 'en' ? (I18N[text] ?? text) : text; }
+function tHtml(text) { return LANG === 'en' ? (HTML_I18N[text] ?? text) : text; }
+function lh(html) { let out = String(html); if (LANG !== 'en') return out; for (const zh of Object.keys(I18N).filter(k => /[\u4e00-\u9fff]/.test(k)).sort((a,b) => b.length-a.length)) { if (zh.length > 1 && out.includes(zh)) out = out.split(zh).join(I18N[zh]); } return out; }
+function localConfirm(message) { return confirm(lh(message)); }
+function localPrompt(message, initial) { return prompt(lh(message), initial); }
+function toggleLanguage() {
+  LANG = LANG === 'en' ? 'zh' : 'en';
+  try { localStorage.setItem('sw-toolkit-language', LANG); } catch (_) {}
+  applyLanguage();
+}
+function applyLanguage() {
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  const toggle = document.getElementById('languageToggle'); if (toggle) toggle.textContent = lh(LANG === 'en' ? 'EN / 中文' : '中文 / EN');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = lh(t(el.dataset.i18n)); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  if (STATUS) refreshStatus();
+  if (ACCOUNT) { populateCatalogFilters(); renderMonsterCodex(); renderRuneManager(); populateSingleSelect(); renderSetChips(); }
+  if (DUNGEONS.length) { populatePlanDungeonSelects(); renderPlanList(); }
+  if (CURRENT_PLAN) renderPlanEditor();
+}
+function monsterName(m) { return LANG === 'zh' ? (m.zh_name || m.name) : m.name; }
+function monsterField(m, field) { return LANG === 'zh' ? (m['zh_' + field] || m[field] || '') : (m[field] || ''); }
+function localizedElement(el) { return LANG === 'en' ? ({'火':'Fire','水':'Water','风':'Wind','光':'Light','暗':'Dark'}[el] || el) : el; }
+function roleName(role) { return LANG === 'en' ? ({tank:'Tank',support:'Support',dps:'Damage Dealer',healer:'Healer',cc:'Crowd Control',atb_boost:'ATK Bar Booster',def_break:'DEF Breaker',stripper:'Stripper',cleanser:'Cleanser',dot:'Damage over Time',boss_nuker:'Boss Nuker',multihit:'Multi-Hit',beneficial_block:'Buff Blocker'}[role] || role) : ({tank:'坦克',support:'辅助',dps:'输出',healer:'治疗',cc:'控制',atb_boost:'拉条',def_break:'破甲',stripper:'驱散',cleanser:'净化',dot:'持续伤害',boss_nuker:'BOSS输出',multihit:'多段',beneficial_block:'禁增益'}[role] || role); }
+function archetypeName(a) { return LANG === 'en' ? (a === 'none' ? 'None' : a || '-') : ({Attack:'攻击',Defense:'防御',HP:'体力',Support:'辅助',Material:'材料',none:'无'}[a] || a || '-'); }
+function setLabel(id, name) { return LANG === 'zh' ? (name || '') : (STATUS?.rune_sets?.find(s => s.id === Number(id))?.en || name || ''); }
+function setNames(names, ids) { return (names || []).map((n,i) => setLabel(ids?.[i], n)).join('+'); }
+function runeSetName(r) { return LANG === 'zh' ? (r.zh_set_name || r.set_name) : r.set_name; }
+function runeMainLabel(r) { return LANG === 'zh' ? (r.zh_pri_label || r.pri_label) : r.pri_label; }
+function runeSubLabel(s) { return LANG === 'zh' ? (s.zh_label || s.label) : s.label; }
+function runePrefix(r) { return LANG === 'zh' ? (r.zh_prefix || r.prefix) : r.prefix; }
+function gearKind(g) { return LANG === 'zh' ? (g.zh_kind || g.kind) : g.kind; }
+function gearEffectLabel(e) { return LANG === 'zh' ? (e.zh_label || e.label) : e.label; }
+function dungeonName(id, fallback) { const zh = {giants_b10:'巨人地下城 B10',dragon_b10:'龙之地下城 B10',necropolis_b10:'死亡地下城 B10',rift_beast:'精灵地下城',spiritual_realm:'深渊',dimensional_raid:'次元突袭',tartarus_labyrinth:'塔尔塔罗斯迷宫'}; if (LANG === 'zh') return zh[id] || fallback || id; return ({giants_b10:"Giants Keep B10",dragon_b10:"Dragon's Lair B10",necropolis_b10:'Necropolis B10',rift_beast:'Rift Beast',spiritual_realm:'Abyss',dimensional_raid:'Dimensional Raid',tartarus_labyrinth:'Tartarus Labyrinth'}[id] || fallback || id); }
+let STATUS = null;
+let ACCOUNT = null;
+let SELECTED_SETS = [];
+let VISIBLE_FILE_COUNT = 10;
+let DUNGEON_PLANS = [];
+let DUNGEONS = [];
+let CURRENT_PLAN = null;
+let RUNE_PAGE = 1;
+const RUNE_PAGE_SIZE = 50;
+let SELECTED_MONSTER = null;
+let SELECTED_RUNE = null;
+
+const TOWER_FIELDS = {
+  hp_pct: 'towerHp', atk_pct: 'towerAtk', def_pct: 'towerDef', spd_pct: 'towerSpd', cd: 'towerCd',
+  fire_atk_pct: 'towerFireAtk', water_atk_pct: 'towerWaterAtk', wind_atk_pct: 'towerWindAtk',
+  light_atk_pct: 'towerLightAtk', dark_atk_pct: 'towerDarkAtk',
+};
+
+function readTowers() {
+  const out = {};
+  for (const [key, id] of Object.entries(TOWER_FIELDS)) {
+    const el = document.getElementById(id);
+    out[key] = Math.max(0, parseInt(el.value || '0', 10) || 0);
+  }
+  return out;
+}
+
+function saveTowerInputs() {
+  try { localStorage.setItem('sw-toolkit-towers-v1', JSON.stringify(readTowers())); } catch (_) {}
+}
+
+function loadTowerInputs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('sw-toolkit-towers-v1') || 'null');
+    if (!saved) return;
+    for (const [key, id] of Object.entries(TOWER_FIELDS)) {
+      if (Number.isFinite(saved[key])) document.getElementById(id).value = saved[key];
+    }
+  } catch (_) {}
+}
+
+function towerSummary(towers) {
+  const labels = {
+    hp_pct: t('体力塔'), atk_pct: t('攻击塔'), def_pct: t('防御塔'), spd_pct: t('速度塔'), cd: t('暴伤塔'),
+    fire_atk_pct: t('火塔'), water_atk_pct: t('水塔'), wind_atk_pct: t('风塔'), light_atk_pct: t('光塔'), dark_atk_pct: t('暗塔'),
+  };
+  const parts = Object.entries(towers).filter(([, v]) => v > 0).map(([k, v]) => `${labels[k]} +${v}%`);
+  return parts.length ? parts.join(' · ') : t('无浮空城加成');
+}
+
+function renderGear(mon) {
+  const artifacts = mon.artifacts || [];
+  const relics = mon.relics || [];
+  if (!artifacts.length && !relics.length) return '<div class="muted" style="margin-top:8px;">未装备神器/遗物</div>';
+  const box = (item) => `<div class="rune-box">
+    <div class="rune-title"><span>${gearKind(item)} #${item.id}</span><span class="muted">+${item.level}</span></div>
+    ${item.effects.map(e => `<div>${gearEffectLabel(e)} <strong>+${e.value}</strong></div>`).join('')}
+  </div>`;
+  return `<div style="margin-top:10px;">
+    <div class="muted" style="font-size:11px;margin-bottom:4px;">当前装备：主属性计入；遗物独特效果计入；神器副效果不改变静态面板（速度增加效果单独显示）</div>
+    <div class="rune-grid">${[...artifacts, ...relics].map(box).join('')}</div>
+  </div>`;
+}
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function planMonster(id) {
+  return ACCOUNT ? ACCOUNT.monsters.find(m => m.unit_id === Number(id)) : null;
+}
+
+function planRune(id) {
+  return ACCOUNT && Number(id) ? ACCOUNT.runes.find(r => r.rune_id === Number(id)) : null;
+}
+
+function planGear(list, id) {
+  return ACCOUNT && Number(id) ? (ACCOUNT[list] || []).find(g => g.id === Number(id)) : null;
+}
+
+function gearOwnerName(gear) {
+  const owner = planMonster(gear && gear.occupied_id);
+  return owner ? monsterName(owner) : t('仓库');
+}
+
+function runeOwnerName(r) { const m = ACCOUNT?.monsters.find(x => x.unit_id === r.occupied_id); return m ? monsterName(m) : (r.occupied_id ? r.owner_name : t('仓库')); }
+function runeOptionLabel(rune) {
+  const subs = rune.subs.map(s => `${runeSubLabel(s)}+${s.value}`).join('/');
+  return `#${rune.rune_id} · ${runeSetName(rune)} · ${runeMainLabel(rune)}+${rune.pri_val}${subs ? ' · '+subs : ''} · ${runeOwnerName(rune)}`;
+}
+
+function gearOptionLabel(gear) {
+  const primary = gear.effects && gear.effects.length ? `${gear.effects[0].label}+${gear.effects[0].value}` : '';
+  return `#${gear.id} · +${gear.level} · ${primary} · ${gearOwnerName(gear)}`;
+}
+
+function runePreview(runeId) {
+  const rune = planRune(runeId);
+  if (!rune) return t('未选择符文');
+  const subs = rune.subs.map(s => `${runeSubLabel(s)}+${s.value}${s.grind ? `(研磨+${s.grind})` : ''}`).join(' · ');
+  return `<strong>${esc(runeSetName(rune))} ${rune.stars}★+${rune.upgrade}</strong><br>主 ${esc(runeMainLabel(rune))}+${rune.pri_val}${runePrefix(rune) ? ` · 固有 ${esc(runePrefix(rune))}` : ''}<br>${esc(subs || t('无副属性'))}<br><span class="muted">当前：${esc(runeOwnerName(rune))}</span>`;
+}
+
+function blankPlanMember() {
+  return { unit_id: 0, rune_ids: [0, 0, 0, 0, 0, 0], artifact_id: 0, relic_id: 0, notes: '' };
+}
+
+async function loadDungeonPlans() {
+  try {
+    const res = await api('/api/dungeon/plans');
+    DUNGEON_PLANS = res.plans || [];
+    DUNGEONS = res.dungeons || [];
+    populatePlanDungeonSelects();
+    renderPlanList();
+  } catch (e) {
+    document.getElementById('planMessage').textContent = lh(e.message);
+  }
+}
+
+function populatePlanDungeonSelects() {
+  const editor = document.getElementById('planDungeon');
+  const filter = document.getElementById('planDungeonFilter');
+  const prevEditor = editor.value;
+  const prevFilter = filter.value;
+  editor.innerHTML = lh(DUNGEONS.map(d => `<option value="${esc(d.id)}">${esc(dungeonName(d.id, d.name))}</option>`).join(''));
+  filter.innerHTML = lh('<option value="">全部地下城</option>' + DUNGEONS.map(d => `<option value="${esc(d.id)}">${esc(dungeonName(d.id, d.name))}</option>`).join(''));
+  if (prevEditor) editor.value = prevEditor;
+  if (prevFilter) filter.value = prevFilter;
+}
+
+function newDungeonPlan() {
+  const dungeon = DUNGEONS[0] || { id: 'giants_b10', name: t('巨人地下城 B10'), default_members: 5 };
+  CURRENT_PLAN = {
+    id: '', dungeon_id: dungeon.id, dungeon_name: dungeon.name, name: '', leader_unit_id: 0,
+    members: Array.from({ length: dungeon.default_members }, blankPlanMember), notes: '',
+  };
+  renderPlanEditor();
+}
+
+function openDungeonPlan(id) {
+  const plan = DUNGEON_PLANS.find(p => p.id === id);
+  if (!plan) return;
+  CURRENT_PLAN = JSON.parse(JSON.stringify(plan));
+  renderPlanEditor();
+}
+
+function renderPlanList() {
+  const list = document.getElementById('planList');
+  const dungeonId = document.getElementById('planDungeonFilter').value;
+  const keyword = document.getElementById('planSearch').value.trim().toLowerCase();
+  const filtered = DUNGEON_PLANS.filter(p => {
+    if (dungeonId && p.dungeon_id !== dungeonId) return false;
+    if (!keyword) return true;
+    const names = p.members.map(m => planMonster(m.unit_id) ? monsterName(planMonster(m.unit_id)) : '').join(' ');
+    return `${p.name} ${dungeonName(p.dungeon_id, p.dungeon_name)} ${p.notes} ${names}`.toLowerCase().includes(keyword);
+  });
+  if (!filtered.length) {
+    list.innerHTML = lh(t('暂无配装方案。点击「新建」开始手动配装。'));
+    return;
+  }
+  list.innerHTML = lh(filtered.map(p => {
+    const leader = planMonster(p.leader_unit_id);
+    const team = p.members.map(m => planMonster(m.unit_id) ? monsterName(planMonster(m.unit_id)) : `#${m.unit_id}`).join('、');
+    const runeCount = p.members.reduce((sum, m) => sum + (m.rune_ids || []).filter(id => Number(id) > 0).length, 0);
+    return `<div class="plan-item ${CURRENT_PLAN && CURRENT_PLAN.id === p.id ? 'active' : ''}" data-plan-id="${esc(p.id)}">
+      <div class="plan-item-title"><span>${esc(p.name)}</span><span class="muted">${p.members.length}人 · ${runeCount}符文</span></div>
+      <div class="plan-item-meta">${esc(dungeonName(p.dungeon_id, p.dungeon_name))}<br>队长：${esc(leader ? monsterName(leader) : `#${p.leader_unit_id}`)}<br>${esc(team)}</div>
+      <div class="row" style="margin-top:7px;gap:5px;">
+        <button class="btn btn-sec btn-sm" data-action="duplicate">复制</button>
+        <button class="btn btn-red btn-sm" data-action="delete">删除</button>
+      </div>
+    </div>`;
+  }).join(''));
+  list.querySelectorAll('.plan-item').forEach(item => {
+    const id = item.dataset.planId;
+    item.onclick = () => openDungeonPlan(id);
+    item.querySelector('[data-action="duplicate"]').onclick = async e => {
+      e.stopPropagation();
+      const plan = DUNGEON_PLANS.find(p => p.id === id);
+      if (!plan) return;
+      CURRENT_PLAN = JSON.parse(JSON.stringify(plan));
+      CURRENT_PLAN.id = '';
+      CURRENT_PLAN.name = `${CURRENT_PLAN.name}（副本）`;
+      renderPlanEditor();
+    };
+    item.querySelector('[data-action="delete"]').onclick = async e => {
+      e.stopPropagation();
+      if (!localConfirm(`确定删除配装方案「${DUNGEON_PLANS.find(p => p.id === id)?.name || id}」吗？`)) return;
+      try {
+        await api(`/api/dungeon/plans/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (CURRENT_PLAN && CURRENT_PLAN.id === id) CURRENT_PLAN = null;
+        await loadDungeonPlans();
+        renderPlanEditor();
+        toast(t('配装方案已删除'));
+      } catch (err) { toast(err.message); }
+    };
+  });
+}
+
+function renderPlanEditor() {
+  const members = document.getElementById('planMembers');
+  const meta = document.getElementById('planEditorMeta');
+  const message = document.getElementById('planMessage');
+  if (!CURRENT_PLAN) {
+    document.getElementById('planName').value = '';
+    document.getElementById('planNotes').value = '';
+    document.getElementById('planMemberCount').value = '0';
+    document.getElementById('deletePlanBtn').disabled = true;
+    members.innerHTML = lh('<div class="muted">请选择左侧方案，或点击「新建」。</div>');
+    meta.textContent = lh(t('未选择方案'));
+    return;
+  }
+  if (!DUNGEONS.length) populatePlanDungeonSelects();
+  document.getElementById('planDungeon').value = CURRENT_PLAN.dungeon_id;
+  document.getElementById('planName').value = CURRENT_PLAN.name;
+  document.getElementById('planNotes').value = CURRENT_PLAN.notes;
+  document.getElementById('planMemberCount').value = CURRENT_PLAN.members.length;
+  document.getElementById('deletePlanBtn').disabled = !CURRENT_PLAN.id;
+  message.textContent = lh('');
+  message.className = 'plan-message muted';
+  renderPlanMembers();
+  renderPlanList();
+}
+
+function renderPlanMembers() {
+  const box = document.getElementById('planMembers');
+  if (!CURRENT_PLAN) return;
+  if (!ACCOUNT) {
+    box.innerHTML = lh('<div class="muted">请先加载账号数据，再选择魔灵和符文。</div>');
+    return;
+  }
+  const monsterOptions = selected => {
+    const missing = selected && !planMonster(selected) ? `<option value="${selected}" selected>#${selected} 已不存在</option>` : '';
+    return missing + ACCOUNT.monsters.map(m => `<option value="${m.unit_id}" ${selected === m.unit_id ? 'selected' : ''}>${esc(monsterName(m))} (${esc(localizedElement(m.element))} ${m.stars}★ Lv.${m.level})</option>`).join('');
+  };
+  box.innerHTML = lh(CURRENT_PLAN.members.map((member, index) => {
+    const runeBlocks = Array.from({ length: 6 }, (_, slotIndex) => {
+      const slot = slotIndex + 1;
+      const selected = member.rune_ids[slotIndex] || 0;
+      const options = (ACCOUNT.runes || []).filter(r => r.slot === slot).map(r => `<option value="${r.rune_id}" ${selected === r.rune_id ? 'selected' : ''}>${esc(runeOptionLabel(r))}</option>`).join('');
+      const missing = selected && !planRune(selected) ? `<option value="${selected}" selected>#${selected} 已不存在</option>` : '';
+      return `<div><label>${slot}号位符文</label>
+        <select onchange="updatePlanRune(${index}, ${slotIndex}, this.value)"><option value="0">空</option>${missing}${options}</select>
+        <div class="rune-preview" id="plan-rune-preview-${index}-${slotIndex}">${runePreview(selected)}</div>
+      </div>`;
+    }).join('');
+    const artifactOptions = (ACCOUNT.artifacts || []).map(g => `<option value="${g.id}" ${member.artifact_id === g.id ? 'selected' : ''}>${esc(gearOptionLabel(g))}</option>`).join('');
+    const relicOptions = (ACCOUNT.relics || []).map(g => `<option value="${g.id}" ${member.relic_id === g.id ? 'selected' : ''}>${esc(gearOptionLabel(g))}</option>`).join('');
+    const missingArtifact = member.artifact_id && !planGear('artifacts', member.artifact_id) ? `<option value="${member.artifact_id}" selected>#${member.artifact_id} 已不存在</option>` : '';
+    const missingRelic = member.relic_id && !planGear('relics', member.relic_id) ? `<option value="${member.relic_id}" selected>#${member.relic_id} 已不存在</option>` : '';
+    return `<div class="plan-member">
+      <div class="plan-member-head">
+        <div><label>魔灵 ${index + 1}</label><select onchange="updatePlanMember(${index}, 'unit_id', this.value)"><option value="0">请选择魔灵</option>${monsterOptions(member.unit_id)}</select></div>
+        <label style="margin:0 0 6px;"><input type="radio" name="planLeader" ${CURRENT_PLAN.leader_unit_id === member.unit_id && member.unit_id ? 'checked' : ''} onchange="setPlanLeader(${index})" style="width:auto;" /> 队长</label>
+        <button class="btn btn-sec btn-sm" onclick="loadCurrentMember(${index})">载入当前配装</button>
+        <button class="btn btn-red btn-sm" onclick="removePlanMember(${index})">移除</button>
+      </div>
+      <div class="plan-rune-grid">${runeBlocks}</div>
+      <div class="plan-gear-grid">
+        <div><label>神器</label><select onchange="updatePlanGear(${index}, 'artifact_id', this.value)"><option value="0">无</option>${missingArtifact}${artifactOptions}</select></div>
+        <div><label>遗物</label><select onchange="updatePlanGear(${index}, 'relic_id', this.value)"><option value="0">无</option>${missingRelic}${relicOptions}</select></div>
+      </div>
+      <div style="margin-top:8px;"><label>该魔灵备注</label><input value="${esc(member.notes)}" placeholder=t('速度、技能要求、出手顺序等') oninput="CURRENT_PLAN.members[${index}].notes = this.value" /></div>
+    </div>`;
+  }).join(''));
+  const runeCount = CURRENT_PLAN.members.reduce((sum, m) => sum + m.rune_ids.filter(id => Number(id) > 0).length, 0);
+  document.getElementById('planMemberCount').value = CURRENT_PLAN.members.length;
+  document.getElementById('planEditorMeta').textContent = lh(`${CURRENT_PLAN.members.length} 魔灵 · ${runeCount} 个符文`);
+}
+
+function updatePlanDungeon(id) {
+  if (!CURRENT_PLAN) return;
+  const info = DUNGEONS.find(d => d.id === id);
+  CURRENT_PLAN.dungeon_id = id;
+  CURRENT_PLAN.dungeon_name = info ? info.name : id;
+}
+
+function updatePlanMember(index, field, value) {
+  if (!CURRENT_PLAN || !CURRENT_PLAN.members[index]) return;
+  const previous = CURRENT_PLAN.members[index][field];
+  CURRENT_PLAN.members[index][field] = parseInt(value, 10) || 0;
+  if (field === 'unit_id') {
+    if (!CURRENT_PLAN.leader_unit_id) CURRENT_PLAN.leader_unit_id = CURRENT_PLAN.members[index].unit_id;
+    if (previous !== CURRENT_PLAN.members[index].unit_id && CURRENT_PLAN.members[index].unit_id) {
+      loadCurrentMember(index, true);
+    } else {
+      renderPlanMembers();
+    }
+  } else {
+    renderPlanMembers();
+  }
+}
+
+function updatePlanRune(index, slotIndex, value) {
+  if (!CURRENT_PLAN || !CURRENT_PLAN.members[index]) return;
+  const runeId = parseInt(value, 10) || 0;
+  CURRENT_PLAN.members[index].rune_ids[slotIndex] = runeId;
+  document.getElementById(`plan-rune-preview-${index}-${slotIndex}`).innerHTML = lh(runePreview(runeId));
+  const runeCount = CURRENT_PLAN.members.reduce((sum, m) => sum + m.rune_ids.filter(id => Number(id) > 0).length, 0);
+  document.getElementById('planMemberCount').value = CURRENT_PLAN.members.length;
+  document.getElementById('planEditorMeta').textContent = lh(`${CURRENT_PLAN.members.length} 魔灵 · ${runeCount} 个符文`);
+}
+
+function updatePlanGear(index, field, value) {
+  if (!CURRENT_PLAN || !CURRENT_PLAN.members[index]) return;
+  CURRENT_PLAN.members[index][field] = parseInt(value, 10) || 0;
+}
+
+function setPlanLeader(index) {
+  if (!CURRENT_PLAN || !CURRENT_PLAN.members[index]) return;
+  CURRENT_PLAN.leader_unit_id = CURRENT_PLAN.members[index].unit_id;
+  renderPlanMembers();
+}
+
+function addPlanMember() {
+  if (!CURRENT_PLAN) return newDungeonPlan();
+  if (CURRENT_PLAN.members.length >= 6) return toast(t('队伍最多 6 只魔灵'));
+  CURRENT_PLAN.members.push(blankPlanMember());
+  renderPlanMembers();
+}
+
+function removePlanMember(index) {
+  if (!CURRENT_PLAN) return;
+  CURRENT_PLAN.members.splice(index, 1);
+  if (!CURRENT_PLAN.members.some(m => m.unit_id === CURRENT_PLAN.leader_unit_id)) {
+    CURRENT_PLAN.leader_unit_id = CURRENT_PLAN.members[0]?.unit_id || 0;
+  }
+  renderPlanMembers();
+}
+
+function loadCurrentMember(index, silent = false) {
+  if (!CURRENT_PLAN || !ACCOUNT) return;
+  const member = CURRENT_PLAN.members[index];
+  const monster = planMonster(member.unit_id);
+  if (!monster) return toast(t('请先选择魔灵'));
+  const runeIds = [0, 0, 0, 0, 0, 0];
+  for (const id of monster.equipped_rune_ids || []) {
+    const rune = planRune(id);
+    if (rune && rune.slot >= 1 && rune.slot <= 6) runeIds[rune.slot - 1] = rune.rune_id;
+  }
+  member.rune_ids = runeIds;
+  member.artifact_id = monster.artifacts?.[0]?.id || 0;
+  member.relic_id = monster.relics?.[0]?.id || 0;
+  renderPlanMembers();
+  if (!silent) toast(lh(`已载入 ${monsterName(monster)} 当前配装`));
+}
+
+function collectCurrentDungeonPlan() {
+  const dungeon = document.getElementById('planDungeon');
+  return {
+    ...CURRENT_PLAN,
+    dungeon_id: dungeon.value,
+    dungeon_name: dungeon.options[dungeon.selectedIndex]?.text || '',
+    name: document.getElementById('planName').value.trim(),
+    notes: document.getElementById('planNotes').value.trim(),
+    members: CURRENT_PLAN.members.map(m => ({ ...m, rune_ids: [...m.rune_ids] })),
+  };
+}
+
+async function saveCurrentDungeonPlan() {
+  if (!CURRENT_PLAN) return toast(t('请先新建或选择方案'));
+  if (!ACCOUNT) return toast(t('请先加载账号数据'));
+  const plan = collectCurrentDungeonPlan();
+  const message = document.getElementById('planMessage');
+  const withoutRunes = plan.members.filter(m => !m.rune_ids.some(id => Number(id) > 0));
+  if (withoutRunes.length) {
+    const names = withoutRunes.map(m => planMonster(m.unit_id) ? monsterName(planMonster(m.unit_id)) : `#${m.unit_id}`).join('、');
+    if (!localConfirm(`以下魔灵没有符文：${names}。\n\n确定只保存魔灵、不保存符文吗？`)) return;
+  }
+  try {
+    const res = await api('/api/dungeon/plans', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(plan) });
+    CURRENT_PLAN = res.plan;
+    await loadDungeonPlans();
+    renderPlanEditor();
+    message.textContent = lh(t('方案已保存到 data/dungeon_plans.json'));
+    message.className = 'plan-message pos';
+    toast(t('配装方案已保存'));
+  } catch (e) {
+    message.textContent = lh(e.message);
+    message.className = 'plan-message neg';
+  }
+}
+
+function duplicateCurrentDungeonPlan() {
+  if (!CURRENT_PLAN) return toast(t('请先新建或选择方案'));
+  CURRENT_PLAN = JSON.parse(JSON.stringify(collectCurrentDungeonPlan()));
+  CURRENT_PLAN.id = '';
+  CURRENT_PLAN.name = `${CURRENT_PLAN.name || t('未命名方案')}（副本）`;
+  renderPlanEditor();
+}
+
+async function deleteCurrentDungeonPlan() {
+  if (!CURRENT_PLAN || !CURRENT_PLAN.id) return toast(t('当前方案尚未保存'));
+  if (!localConfirm(`确定删除配装方案「${CURRENT_PLAN.name}」吗？`)) return;
+  try {
+    await api(`/api/dungeon/plans/${encodeURIComponent(CURRENT_PLAN.id)}`, { method: 'DELETE' });
+    CURRENT_PLAN = null;
+    await loadDungeonPlans();
+    renderPlanEditor();
+    toast(t('配装方案已删除'));
+  } catch (e) { toast(e.message); }
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = lh(msg); el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 3200);
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+async function api(url, opts = {}) {
+  const headers = new Headers(opts.headers || {});
+  headers.set('X-SW-Token', window.SW_API_TOKEN);
+  const res = await fetch(url, { ...opts, headers });
+  const data = await res.json();
+  if (!res.ok) throw new Error(lh(data.detail || data.message || t('请求失败')));
+  return data;
+}
+
+function monIconHtml(m, size = 44) {
+  const cls = m.awaken_level === 2 ? 'aw2' : (m.awaken_level === 1 ? 'aw1' : '');
+  const src = m.image ? `/api/icon/${encodeURIComponent(m.image)}` : '';
+  return `<img class="mon-icon ${cls}" style="width:${size}px;height:${size}px;" src="${esc(src)}" onerror="this.style.visibility='hidden'" />`;
+}
+
+function monNameBlock(m) {
+  const awTag = m.awaken_level === 2 ? '<span class="tag tag-aw2">二次觉醒</span>'
+              : (m.awaken_level === 1 ? '<span class="tag tag-aw1">已觉醒</span>' : '<span class="tag">未觉醒</span>');
+  const chain = [];
+  if (monsterField(m, 'base_name')) chain.push(`原始: ${monsterField(m, 'base_name')}`);
+  if (monsterField(m, 'awakened_name')) chain.push(`觉醒: ${monsterField(m, 'awakened_name')}`);
+  if (monsterField(m, 'second_awakened_name')) chain.push(`二觉: ${monsterField(m, 'second_awakened_name')}`);
+  return `<div>
+    <div><strong>${esc(monsterName(m))}</strong> ${awTag} <span class="muted">${m.stars}★${m.level !== '' && m.level != null ? ` Lv.${m.level}` : ''}</span></div>
+    <div class="mon-sub">${chain.map(esc).join(' · ')}</div>
+  </div>`;
+}
+
+async function refreshStatus() {
+  STATUS = await api('/api/status');
+  const ab = document.getElementById('adminBadge');
+  if (STATUS.is_admin) {
+    ab.textContent = lh(t('管理员模式')); ab.className = 'pill pill-ok';
+    document.getElementById('btnElevate').style.display = 'none';
+  } else {
+    ab.textContent = lh(t('普通权限（抓包需提权）')); ab.className = 'pill pill-warn';
+    document.getElementById('btnElevate').style.display = 'inline-block';
+  }
+  document.getElementById('btnStartExp').style.display = STATUS.exporter_running ? 'none' : 'inline-block';
+  document.getElementById('btnStopExp').style.display = STATUS.exporter_running ? 'inline-block' : 'none';
+
+  const d = STATUS.diagnostics;
+  document.getElementById('diagBox').innerHTML = lh(`
+    <div>${d.is_admin ? '✅' : '⚠️'} 管理员权限：${d.is_admin ? '已获取' : t('未获取（点击右上角一键提权重启）')}</div>
+    <div>${d.ca_trusted ? '✅' : '❌'} 本地根证书：${d.ca_trusted ? '已受 Windows 信任' : t('未安装（点上方 ① 一键安装）')}</div>
+    <div>${d.port_443_available ? '✅' : '❌'} 443 端口：${d.port_443_available ? '可用' : t('被占用')}</div>
+    <div>${d.hosts_clean ? '✅' : '⚠️'} hosts 状态：${d.hosts_clean ? '正常' : t('存在残留')}</div>
+    <div>${!d.fake_ip_detected ? '✅' : '❌'} DNS 解析：${!d.fake_ip_detected ? '正常公网 IP（已绕过 Fake-IP）' : t('检测到 198.18.x.x Fake-IP')}</div>
+    <div>🕒 最近导出：${STATUS.last_export_at || t('尚未导出')} · 实时同步 ${STATUS.live_updates || 0} 次</div>`);
+
+  renderBattleCaptureStatus();
+
+  const logs = STATUS.logs || [];
+  if (logs.length) {
+    const lb = document.getElementById('logBox');
+    lb.textContent = lh(logs.join('\n'));
+    lb.scrollTop = lb.scrollHeight;
+  }
+
+  renderDataFiles();
+  renderDataDirInfo();
+  renderSetChips();
+}
+
+function formatBytes(bytes) {
+  if (!bytes) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${(bytes / Math.pow(1024, i)).toFixed(i ? 1 : 0)} ${units[i]}`;
+}
+
+function renderDataDirInfo() {
+  const info = document.getElementById('dataDirInfo');
+  if (!info || !STATUS) return;
+  const labels = { installed: t('默认安装模式'), portable: t('便携模式'), custom: t('自定义目录') };
+  const mode = labels[STATUS.data_mode] || STATUS.data_mode || t('未知');
+  info.textContent = lh(`当前目录：${STATUS.data_root || '-'}\n模式：${mode}\n默认目录：${STATUS.default_data_root || '-'}\n配置文件：${STATUS.config_path || '-'}`);
+  const input = document.getElementById('dataDirInput');
+  if (input && document.activeElement !== input) input.value = STATUS.data_root || '';
+}
+
+async function applyDataDir(pathOverride) {
+  const input = document.getElementById('dataDirInput');
+  const path = (pathOverride ?? input.value).trim();
+  if (!path) return toast(t('请输入数据目录'));
+  const mode = document.getElementById('dataDirMode').value;
+  if (!localConfirm(`确定将数据目录切换到：\n${path}\n\n迁移模式：${mode === 'move' ? t('移动（原目录数据会被移走）') : t('复制（保留原目录数据）')}`)) return;
+  try {
+    const res = await api('/api/settings/data-dir', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ path, mode })
+    });
+    toast(res.restart_required ? t('数据目录已切换，请重启软件生效') : t('数据目录没有变化'));
+    await refreshStatus();
+  } catch (e) { toast(e.message); }
+}
+
+function resetDataDir() {
+  if (STATUS && STATUS.default_data_root) applyDataDir(STATUS.default_data_root);
+}
+
+function resetFilePagination() {
+  VISIBLE_FILE_COUNT = 10;
+  renderDataFiles();
+}
+
+function showMoreFiles() {
+  VISIBLE_FILE_COUNT += 10;
+  renderDataFiles();
+}
+
+function renderDataFiles() {
+  const box = document.getElementById('dataFilesList');
+  if (!box) return;
+  box.innerHTML = lh('');
+  const keyword = (document.getElementById('dataFileSearch')?.value || '').trim().toLowerCase();
+  const files = (STATUS.data_files || []).filter(f => f.name.toLowerCase().includes(keyword));
+  if (!files.length) {
+    box.innerHTML = lh(keyword
+      ? '<div class="muted">没有匹配的文件。</div>'
+      : '<div class="muted">暂无账号 JSON 文件，请先抓包导出或手动导入。</div>');
+    return;
+  }
+  files.slice(0, VISIBLE_FILE_COUNT).forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'file-row';
+    const main = document.createElement('div');
+    main.className = 'file-main';
+    const name = document.createElement('div');
+    name.className = 'file-name';
+    name.textContent = lh(`📄 ${f.name}${f.is_latest ? t('  [自动导出]') : ''}`);
+    const meta = document.createElement('div');
+    meta.className = 'file-meta';
+    meta.textContent = lh(`${formatBytes(f.size)} · ${f.modified || t('未知时间')}`);
+    main.appendChild(name); main.appendChild(meta);
+    const actions = document.createElement('div');
+    actions.className = 'file-actions';
+    const loadBtn = document.createElement('button');
+    loadBtn.className = 'btn btn-sec btn-sm'; loadBtn.textContent = lh(t('加载'));
+    loadBtn.onclick = () => loadFile(f.name);
+    actions.appendChild(loadBtn);
+    if (!f.is_latest) {
+      const renameBtn = document.createElement('button');
+      renameBtn.className = 'btn btn-sec btn-sm'; renameBtn.textContent = lh(t('重命名'));
+      renameBtn.onclick = () => renameDataFile(f.name);
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'btn btn-red btn-sm'; deleteBtn.textContent = lh(t('删除'));
+      deleteBtn.onclick = () => deleteDataFile(f.name);
+      actions.appendChild(renameBtn); actions.appendChild(deleteBtn);
+    }
+    row.appendChild(main); row.appendChild(actions);
+    box.appendChild(row);
+  });
+  if (files.length > VISIBLE_FILE_COUNT) {
+    const more = document.createElement('button');
+    more.className = 'btn btn-sec btn-sm file-more';
+    more.textContent = lh(`显示更多（剩余 ${files.length - VISIBLE_FILE_COUNT} 个）`);
+    more.onclick = showMoreFiles;
+    box.appendChild(more);
+  }
+}
+
+async function renameDataFile(oldName) {
+  const input = localPrompt(t('输入新的 JSON 文件名：'), oldName);
+  if (input === null) return;
+  const newName = input.trim();
+  if (!newName || newName === oldName) return;
+  try {
+    await api('/api/data-files/rename', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ old_name: oldName, new_name: newName })
+    });
+    await refreshStatus();
+    toast(t('已重命名为 ') + newName);
+  } catch (e) { toast(e.message); }
+}
+
+async function deleteDataFile(filename) {
+  if (!localConfirm(`确定删除历史文件 ${filename} 吗？此操作不可恢复。`)) return;
+  try {
+    await api('/api/data-files/delete', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ filename })
+    });
+    await refreshStatus();
+    await loadAccount();
+    toast(t('已删除 ') + filename);
+  } catch (e) { toast(e.message); }
+}
+
+function renderSetChips() {
+  const box = document.getElementById('singleSetChips');
+  if (!STATUS || !box) return;
+  box.innerHTML = lh('');
+  STATUS.rune_sets.forEach(s => {
+    const sp = document.createElement('span');
+    sp.className = 'chip' + (SELECTED_SETS.includes(s.id) ? ' selected' : '');
+    sp.textContent = lh(`${LANG === 'zh' ? s.name : s.en}(${s.pieces})`);
+    sp.onclick = () => {
+      const i = SELECTED_SETS.indexOf(s.id);
+      if (i >= 0) SELECTED_SETS.splice(i, 1); else SELECTED_SETS.push(s.id);
+      renderSetChips();
+    };
+    box.appendChild(sp);
+  });
+}
+
+async function elevateAdmin() {
+  try { const r = await api('/api/system/elevate', { method: 'POST' }); toast(r.message); }
+  catch (e) { toast(e.message); }
+}
+async function installCert() {
+  try { const r = await api('/api/exporter/install-cert', { method: 'POST' }); toast(r.message); refreshStatus(); }
+  catch (e) { toast(e.message); }
+}
+async function startExporter() {
+  try { const r = await api('/api/exporter/start', { method: 'POST' }); toast(r.message); refreshStatus(); }
+  catch (e) { toast(e.message); }
+}
+async function stopExporter() {
+  try { const r = await api('/api/exporter/stop', { method: 'POST' }); toast(r.message); refreshStatus(); }
+  catch (e) { toast(e.message); }
+}
+function renderBattleCaptureStatus() {
+  const btn = document.getElementById('btnBattleCapture');
+  const mode = document.getElementById('battleCaptureMode');
+  const status = document.getElementById('battleCaptureStatus');
+  if (!btn || !mode || !status) return;
+  const capture = STATUS.battle_capture || {};
+  const active = !!capture.active;
+  btn.textContent = lh(active ? t('停止保存战斗报文') : t('开始保存战斗报文'));
+  btn.className = active ? 'btn btn-red' : 'btn btn-green';
+  mode.disabled = active;
+  if (active) {
+    status.textContent = lh(`正在保存：${capture.mode_label || capture.mode} · 已记录 ${capture.records || 0} 条\n${capture.file || ''}`);
+  } else if (capture.last_file) {
+    status.textContent = lh(`最近文件：${capture.last_file}`);
+  } else {
+    status.textContent = lh(t('未启用'));
+  }
+}
+async function toggleBattleCapture() {
+  try {
+    if (STATUS.battle_capture?.active) {
+      const r = await api('/api/exporter/battle-capture/stop', { method: 'POST' });
+      toast(r.message);
+    } else {
+      if (!STATUS.exporter_running) return toast(t('请先启动 Steam 抓包，再开启战斗报文保存'));
+      const mode = document.getElementById('battleCaptureMode').value;
+      const r = await api('/api/exporter/battle-capture/start', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ mode })
+      });
+      toast(r.message);
+    }
+    await refreshStatus();
+  } catch (e) { toast(e.message); }
+}
+async function syncLatestData() {
+  const btn = document.getElementById('btnSyncLatest');
+  if (btn) { btn.disabled = true; btn.textContent = lh(t('同步中...')); }
+  try {
+    const r = await api('/api/exporter/sync-latest', { method: 'POST' });
+    toast(r.message);
+    await refreshStatus();
+    await loadAccount();
+  } catch (e) { toast(e.message); }
+  finally {
+    if (btn) { btn.disabled = false; btn.textContent = lh(t('🔄 重新导出最新数据')); }
+  }
+}
+async function cleanHosts() {
+  try { const r = await api('/api/exporter/clean-hosts', { method: 'POST' }); toast(r.message); refreshStatus(); }
+  catch (e) { toast(e.message); }
+}
+
+async function loadFile(filename) {
+  try {
+    await api('/api/account/load-file', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ filename }) });
+    await loadAccount();
+    toast(t('已加载 ') + filename);
+  } catch (e) { toast(e.message); }
+}
+
+async function uploadJson(file) {
+  if (!file) return;
+  const fd = new FormData(); fd.append('file', file);
+  try {
+    await api('/api/account/upload', { method: 'POST', body: fd });
+    await refreshStatus(); await loadAccount(); toast(t('导入成功！'));
+  } catch (e) { toast(e.message); }
+}
+
+async function loadAccount() {
+  try {
+    ACCOUNT = await api('/api/account');
+    const s = ACCOUNT.summary;
+    document.getElementById('accBadge').textContent = lh(`${s.wizard_name} · ${s.monster_count}魔灵 / ${s.rune_count}符文`);
+    populateCatalogFilters();
+    renderMonsterCodex();
+    renderRuneManager();
+    populateSingleSelect();
+    if (CURRENT_PLAN) renderPlanMembers();
+  } catch (_) {}
+}
+
+function monsterHaystack(m) {
+  return `${m.name} ${m.zh_name || ''} ${m.en_name || ''} ${m.base_name || ''} ${m.zh_base_name || ''} ${m.awakened_name || ''} ${m.zh_awakened_name || ''} ${m.second_awakened_name || ''} ${m.zh_second_awakened_name || ''} ${localizedElement(m.element)} ${archetypeName(m.archetype)} ${(m.roles || []).flatMap(r => [r, roleName(r)]).join(' ')}`.toLowerCase();
+}
+
+function monsterMatches(m, isShrine = false) {
+  const kw = (document.getElementById('monSearch').value || '').trim().toLowerCase();
+  const element = document.getElementById('monElementFilter').value;
+  const baseStars = document.getElementById('monBaseStarsFilter').value;
+  const stars = document.getElementById('monStarsFilter').value;
+  const awaken = document.getElementById('monAwakenFilter').value;
+  const supportsAw2 = document.getElementById('monAw2Filter').value;
+  const role = document.getElementById('monRoleFilter').value;
+  if (kw && !monsterHaystack(m).includes(kw)) return false;
+  if (element && localizedElement(m.element) !== localizedElement(element)) return false;
+  if (baseStars && Number(m.base_stars || m.stars) !== Number(baseStars)) return false;
+  if (!isShrine && stars && Number(m.stars) !== Number(stars)) return false;
+  if (!isShrine && awaken !== '' && Number(m.awaken_level || 0) !== Number(awaken)) return false;
+  const hasAw2 = Boolean(monsterField(m, 'second_awakened_name'));
+  if (supportsAw2 === 'yes' && !hasAw2) return false;
+  if (supportsAw2 === 'no' && hasAw2) return false;
+  if (role && !(m.roles || []).includes(role)) return false;
+  return true;
+}
+
+function populateCatalogFilters() {
+  if (!ACCOUNT) return;
+  const all = [...ACCOUNT.monsters, ...(ACCOUNT.shrine || [])];
+  const roles = [...new Set(all.flatMap(m => m.roles || []))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  const roleSel = document.getElementById('monRoleFilter');
+  const selectedRole = roleSel.value;
+  roleSel.innerHTML = lh('<option value="">全部定位</option>' + roles.map(r => `<option value="${esc(r)}">${esc(roleName(r))}</option>`).join(''));
+  roleSel.value = selectedRole;
+  const sets = [...new Map((ACCOUNT.runes || []).map(r => [r.set_id, runeSetName(r)])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'zh-CN'));
+  const setSel = document.getElementById('runeSetFilter');
+  const selectedSet = setSel.value;
+  setSel.innerHTML = lh('<option value="">全部套装</option>' + sets.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join(''));
+  setSel.value = selectedSet;
+  const statTypes = [...new Set(ACCOUNT.runes.flatMap(r => [r.pri_type, ...r.subs.map(s => s.type)]))].sort((a, b) => a - b);
+  const labelFor = type => { const f = ACCOUNT.runes.flatMap(r => [r, ...r.subs]).find(s => s.type === type); return f ? (f.pri_type === type ? runeMainLabel(f) : runeSubLabel(f)) : `属性${type}`; };
+  const fillStatSelect = (id, blank, types) => {
+    const el = document.getElementById(id), prev = el.value;
+    el.innerHTML = lh(`<option value="">${blank}</option>` + types.map(t => `<option value="${t}">${esc(labelFor(t))}</option>`).join(''));
+    el.value = prev;
+  };
+  fillStatSelect('runeMainFilter', t('全部主属性'), [...new Set(ACCOUNT.runes.map(r => r.pri_type))].sort((a, b) => a - b));
+  fillStatSelect('runeSubFilter', t('全部副属性'), statTypes);
+  const selectedSlot = document.getElementById('runeSlotFilter')?.value || '';
+  document.getElementById('runeSlotChips').innerHTML = lh(['', '1', '2', '3', '4', '5', '6'].map(s => `<span class="chip ${selectedSlot === s ? 'selected' : ''}" data-slot="${s}" onclick="setRuneSlot('${s}')">${s ? s + t('号位') : t('全部槽位')}</span>`).join(''));
+}
+
+function resetMonsterFilters() {
+  ['monSearch', 'monElementFilter', 'monBaseStarsFilter', 'monStarsFilter', 'monAwakenFilter', 'monAw2Filter', 'monOwnedFilter', 'monRoleFilter'].forEach(id => { document.getElementById(id).value = ''; });
+  renderMonsterCodex();
+}
+
+function renderMonsterCodex() {
+  if (!ACCOUNT) return;
+  const ownedMode = document.getElementById('monOwnedFilter').value;
+  const monsters = ACCOUNT.monsters.filter(m => monsterMatches(m));
+  const shrine = ownedMode === 'owned' ? [] : (ACCOUNT.shrine || []).filter(m => monsterMatches(m, true));
+  const tbody = document.getElementById('monTbody');
+  document.getElementById('monListMeta').textContent = lh(`${monsters.length} / ${ACCOUNT.monsters.length} 只`);
+  document.getElementById('codexCountMeta').textContent = lh(`${ACCOUNT.summary.monster_count} 只已拥有 · ${ACCOUNT.summary.shrine_kinds} 种封印所`);
+  if (!monsters.length) {
+    tbody.innerHTML = lh('<tr><td colspan="10" class="empty-cell">没有符合筛选条件的已拥有魔灵。</td></tr>');
+  } else {
+    tbody.innerHTML = lh(monsters.map(m => {
+      const c = m.current || {};
+      return `<tr class="clickable-row ${SELECTED_MONSTER?.unit_id === m.unit_id ? 'selected' : ''}" data-monster-id="${m.unit_id}" onclick="showMonsterDetail(${m.unit_id})">
+        <td><div class="mon-cell">${monIconHtml(m, 44)}${monNameBlock(m)}</div></td>
+        <td>${esc(localizedElement(m.element))} · <span class="muted">${esc(archetypeName(m.archetype))}</span><div class="mon-sub">${(m.roles || []).map(r => esc(roleName(r))).join(' / ') || '-'}</div></td>
+        <td>原 ${m.base_stars ?? m.stars}★<br><span class="muted">当前 ${m.stars}★</span></td>
+        <td>${setNames(c.active_set_names, c.active_sets) || '<span class="muted">散件</span>'}</td>
+        <td>${c.hp || 0}</td><td>${c.atk || 0}</td><td>${c.def || 0}</td>
+        <td><strong>${c.spd || 0}</strong></td><td>${c.cr || 0}% / ${c.cd || 0}%</td>
+        <td><button class="btn btn-sm" onclick="event.stopPropagation();goSingle(${m.unit_id})">精算</button>
+        <button class="btn btn-sec btn-sm" onclick="event.stopPropagation();toggleLock(${m.unit_id}, ${!m.locked})">${m.locked ? '🔓' : '🔒'}</button></td></tr>`;
+    }).join(''));
+  }
+  const st = document.getElementById('shrineTbody');
+  const totalQty = shrine.reduce((a, b) => a + (b.quantity || 0), 0);
+  document.getElementById('shrineCountMeta').textContent = lh(`${shrine.length} 种 · 共 ${totalQty} 只`);
+  if (!shrine.length) {
+    st.innerHTML = lh(`<tr><td colspan="6" class="empty-cell">${(ACCOUNT.shrine || []).length ? t('没有符合筛选条件的封印所魔灵。') : t('暂无召唤封印所数据（启动抓包并在游戏内打开一次召唤封印所建筑即可自动捕获）')}</td></tr>`);
+  } else {
+    st.innerHTML = lh(shrine.map(m => `<tr class="clickable-row ${SELECTED_MONSTER?.master_id === m.master_id && !SELECTED_MONSTER?.unit_id ? 'selected' : ''}" data-shrine-id="${m.master_id}" onclick="showMonsterDetail(null, ${m.master_id})">
+      <td><div class="mon-cell">${monIconHtml({ image: m.image, awaken_level: 0 }, 36)}${monNameBlock({ ...m, stars: m.base_stars, level: '', awaken_level: 0 })}</div></td>
+      <td>${esc(localizedElement(m.element))}<div class="mon-sub">${esc(archetypeName(m.archetype))} · ${(m.roles || []).map(r => esc(roleName(r))).join(' / ') || '-'}</div></td>
+      <td>${m.base_stars}★</td><td>${monsterField(m, 'second_awakened_name') ? '<span class="tag tag-aw2">支持</span>' : '<span class="muted">不支持</span>'}</td>
+      <td><strong>× ${m.quantity}</strong></td><td><button class="btn btn-sec btn-sm">详情</button></td></tr>`).join(''));
+  }
+  if (SELECTED_MONSTER) showMonsterDetail(SELECTED_MONSTER.unit_id, SELECTED_MONSTER.unit_id ? null : SELECTED_MONSTER.master_id, true);
+}
+
+function showMonsterDetail(unitId, masterId = null, quiet = false) {
+  if (!ACCOUNT) return;
+  const monster = unitId ? ACCOUNT.monsters.find(m => m.unit_id === Number(unitId)) : null;
+  const shrine = !monster && masterId ? (ACCOUNT.shrine || []).find(m => m.master_id === Number(masterId)) : null;
+  const m = monster || shrine;
+  if (!m) return;
+  SELECTED_MONSTER = monster ? { unit_id: monster.unit_id } : { master_id: shrine.master_id };
+  const c = monster?.current;
+  const base = monster?.base;
+  const chain = [monsterField(m, 'base_name') ? `原始：${monsterField(m, 'base_name')}` : '', monsterField(m, 'awakened_name') ? `觉醒：${monsterField(m, 'awakened_name')}` : '', monsterField(m, 'second_awakened_name') ? `二觉：${monsterField(m, 'second_awakened_name')}` : ''].filter(Boolean).join('<br>');
+  const stats = base ? [[t('体力'), base.hp], [t('攻击'), base.atk], [t('防御'), base.def], [t('速度'), base.spd], [t('暴率'), `${base.cr}%`], [t('暴伤'), `${base.cd}%`], [t('命中'), `${base.acc}%`], [t('抵抗'), `${base.res}%`]] : [];
+  const current = c ? [[t('体力'), c.hp], [t('攻击'), c.atk], [t('防御'), c.def], [t('速度'), c.spd], [t('暴率'), `${c.cr}%`], [t('暴伤'), `${c.cd}%`], [t('命中'), `${c.acc}%`], [t('抵抗'), `${c.res}%`]] : [];
+  document.getElementById('monsterDetail').innerHTML = lh(`<h3><span>魔灵详情</span><span class="muted">${monster ? `持有 #${monster.unit_id}` : `封印所 × ${shrine.quantity}`}</span></h3>
+    <div class="monster-detail-grid">
+      <img class="monster-portrait ${monster?.awaken_level === 2 ? 'aw2' : monster?.awaken_level === 1 ? 'aw1' : ''}" src="${m.image ? `/api/icon/${encodeURIComponent(m.image)}` : ''}" onerror="this.style.visibility='hidden'" />
+      <div><div style="font-size:20px;font-weight:700;">${esc(monsterName(m))} <span class="muted" style="font-size:13px;">${LANG === 'zh' ? '' : esc(m.en_name || '')}</span></div>
+      <div class="muted" style="margin-top:5px;line-height:1.7;">${esc(localizedElement(m.element))} · 原 ${m.base_stars ?? m.stars}★${monster ? ` · 当前 ${m.stars}★ Lv.${m.level}` : ''} · ${esc(archetypeName(m.archetype) === '-' ? t('未知定位') : archetypeName(m.archetype))}</div>
+      <div class="row" style="margin:8px 0;">${(m.roles || []).map(r => `<span class="tag">${esc(roleName(r))}</span>`).join('')}${monsterField(m, 'second_awakened_name') ? '<span class="tag tag-aw2">支持二次觉醒</span>' : ''}</div>
+      <div class="mon-sub" style="font-size:12px;">${chain || t('暂无觉醒名称资料')}</div>
+      ${base ? `<div class="base-stats">${stats.map(([k, v]) => `<div class="base-stat"><span class="muted">基础${k}</span><strong>${v}</strong></div>`).join('')}</div>` : ''}
+      ${current ? `<div style="margin-top:14px;"><strong>当前面板</strong><div class="base-stats">${current.map(([k, v]) => `<div class="base-stat"><span class="muted">${k}</span><strong>${v}</strong></div>`).join('')}</div></div>` : ''}
+      <div class="row" style="margin-top:12px;">${monster ? `<button class="btn" onclick="goSingle(${monster.unit_id})">进入单魔灵精算</button><span class="muted">已装备 ${monster.equipped_count || 0} 个符文${monster.locked ? t(' · 已锁定') : ''}</span>` : '<span class="muted">封印所记录不包含个体等级与配装。</span>'}</div>
+      </div>
+    </div>`);
+  if (!quiet) {
+    document.querySelectorAll('#monTbody .clickable-row, #shrineTbody .clickable-row').forEach(row => row.classList.remove('selected'));
+    const row = unitId ? document.querySelector(`[data-monster-id="${unitId}"]`) : document.querySelector(`[data-shrine-id="${masterId}"]`);
+    if (row) row.classList.add('selected');
+    document.getElementById('monsterDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function runeMatches(r) {
+  const kw = (document.getElementById('runeSearch').value || '').trim().toLowerCase();
+  const slot = document.getElementById('runeSlotFilter')?.value || '';
+  const set = document.getElementById('runeSetFilter').value;
+  const stars = document.getElementById('runeStarsFilter').value;
+  const main = document.getElementById('runeMainFilter').value;
+  const sub = document.getElementById('runeSubFilter').value;
+  const owner = document.getElementById('runeOwnerFilter').value;
+  const upgrade = document.getElementById('runeUpgradeFilter').value;
+  const ancient = document.getElementById('runeAncientFilter').value;
+  const minEff = Number(document.getElementById('runeMinEff').value || 0);
+  if (slot && r.slot !== Number(slot)) return false;
+  if (set && r.set_id !== Number(set)) return false;
+  if (stars && r.stars !== Number(stars)) return false;
+  if (main && r.pri_type !== Number(main)) return false;
+  if (sub && !r.subs.some(s => s.type === Number(sub))) return false;
+  if (owner === 'equipped' && !r.occupied_id) return false;
+  if (owner === 'inventory' && r.occupied_id) return false;
+  if (upgrade === 'unmax' && r.upgrade >= 15) return false;
+  if (upgrade && upgrade !== 'unmax' && r.upgrade !== Number(upgrade)) return false;
+  if (ancient === 'ancient' && !r.ancient) return false;
+  if (ancient === 'normal' && r.ancient) return false;
+  if (r.efficiency < minEff) return false;
+  if (kw) {
+    const hay = `#${r.rune_id} ${runeSetName(r)} ${runeMainLabel(r)} ${runePrefix(r)} ${runeOwnerName(r)} ${r.subs.map(s => runeSubLabel(s)).join(' ')}`.toLowerCase();
+    if (!hay.includes(kw)) return false;
+  }
+  return true;
+}
+
+function filteredRunes() {
+  const sort = document.getElementById('runeSort').value;
+  const comparators = {
+    efficiency_desc: (a, b) => b.efficiency - a.efficiency || b.rune_id - a.rune_id,
+    efficiency_asc: (a, b) => a.efficiency - b.efficiency || a.rune_id - b.rune_id,
+    id_desc: (a, b) => b.rune_id - a.rune_id,
+    id_asc: (a, b) => a.rune_id - b.rune_id,
+    upgrade_desc: (a, b) => b.upgrade - a.upgrade || b.efficiency - a.efficiency,
+    stars_desc: (a, b) => b.stars - a.stars || b.efficiency - a.efficiency,
+  };
+  return (ACCOUNT?.runes || []).filter(runeMatches).sort(comparators[sort] || comparators.efficiency_desc);
+}
+
+function setRuneSlot(slot) {
+  const input = document.getElementById('runeSlotFilter') || document.createElement('input');
+  input.id = 'runeSlotFilter'; input.type = 'hidden'; input.value = slot;
+  if (!input.parentNode) document.getElementById('runeSlotChips').appendChild(input);
+  document.querySelectorAll('#runeSlotChips .chip').forEach(c => c.classList.toggle('selected', c.dataset.slot === slot));
+  RUNE_PAGE = 1; renderRuneManager();
+}
+
+function resetRuneFilters() {
+  ['runeSearch', 'runeSetFilter', 'runeStarsFilter', 'runeMainFilter', 'runeSubFilter', 'runeOwnerFilter', 'runeUpgradeFilter', 'runeAncientFilter', 'runeMinEff', 'runeSort'].forEach(id => { document.getElementById(id).value = id === 'runeSort' ? 'efficiency_desc' : ''; });
+  setRuneSlot(''); RUNE_PAGE = 1;
+}
+
+function changeRunePage(delta) {
+  RUNE_PAGE = Math.max(1, RUNE_PAGE + delta);
+  renderRuneManager();
+}
+
+function renderRuneManager() {
+  if (!ACCOUNT) return;
+  const all = filteredRunes();
+  const pages = Math.max(1, Math.ceil(all.length / RUNE_PAGE_SIZE));
+  RUNE_PAGE = Math.min(RUNE_PAGE, pages);
+  const start = (RUNE_PAGE - 1) * RUNE_PAGE_SIZE;
+  const visible = all.slice(start, start + RUNE_PAGE_SIZE);
+  document.getElementById('runeCountMeta').textContent = lh(`${all.length} / ${ACCOUNT.runes.length} 个 · 已装备 ${ACCOUNT.summary.equipped_runes} / 仓库 ${ACCOUNT.summary.storage_runes}`);
+  const tbody = document.getElementById('runeTbody');
+  if (!visible.length) {
+    tbody.innerHTML = lh('<tr><td colspan="6" class="empty-cell">没有符合筛选条件的符文。</td></tr>');
+  } else {
+    tbody.innerHTML = lh(visible.map(r => {
+      const subs = r.subs.map(s => `${esc(runeSubLabel(s))}+${s.value}${s.grind ? `<span class="pos">(+${s.grind})</span>` : ''}`).join(' / ');
+      return `<tr class="clickable-row ${SELECTED_RUNE === r.rune_id ? 'selected' : ''}" data-rune-id="${r.rune_id}" onclick="showRuneDetail(${r.rune_id})">
+        <td><strong>${r.slot}</strong> 号位</td><td>${esc(runeSetName(r))}${r.ancient ? ' <span class="tag tag-aw2">古代</span>' : ''}<br><span class="muted">${r.stars}★ +${r.upgrade}</span></td>
+        <td><strong>${esc(runeMainLabel(r))} +${r.pri_val}</strong>${runePrefix(r) ? `<div class="mon-sub">固有 ${esc(runePrefix(r))}</div>` : ''}</td>
+        <td>${subs || '<span class="muted">无副属性</span>'}</td><td><strong style="color:var(--yellow);">${r.efficiency}%</strong></td>
+        <td>${r.occupied_id ? esc(r.owner_name) : '<span class="muted">仓库</span>'}<div class="mon-sub">#${r.rune_id}</div></td></tr>`;
+    }).join(''));
+  }
+  document.getElementById('runePageMeta').textContent = lh(all.length ? `第 ${start + 1}–${Math.min(start + RUNE_PAGE_SIZE, all.length)} 个，共 ${all.length} 个 · 第 ${RUNE_PAGE}/${pages} 页` : '共 0 个');
+  document.getElementById('runePrevBtn').disabled = RUNE_PAGE <= 1;
+  document.getElementById('runeNextBtn').disabled = RUNE_PAGE >= pages;
+  if (SELECTED_RUNE) showRuneDetail(SELECTED_RUNE, true);
+}
+
+function showRuneDetail(runeId, quiet = false) {
+  const r = ACCOUNT?.runes.find(x => x.rune_id === Number(runeId));
+  if (!r) return;
+  SELECTED_RUNE = r.rune_id;
+  const owner = ACCOUNT.monsters.find(m => m.unit_id === r.occupied_id);
+  document.getElementById('runeDetail').innerHTML = lh(`<div class="rune-detail-head"><strong>符文详情</strong><span class="muted">#${r.rune_id}</span></div>
+    <div class="rune-visual"><div class="rune-visual-main">${r.slot} 号位</div><div>${esc(runeSetName(r))} <span class="rune-set-stars">${r.stars}★ +${r.upgrade}</span> ${r.ancient ? '<span class="tag tag-aw2">古代</span>' : ''}</div>
+    <div class="rune-stat-line"><span>主属性</span><strong>${esc(runeMainLabel(r))} +${r.pri_val}</strong></div>
+    ${r.pri_val_15 !== r.pri_val ? `<div class="rune-stat-line muted"><span>模拟 +15</span><span>${esc(runeMainLabel(r))} +${r.pri_val_15}</span></div>` : ''}
+    ${runePrefix(r) ? `<div class="rune-stat-line"><span>固有属性</span><strong>${esc(runePrefix(r))}</strong></div>` : ''}</div>
+    <div style="margin-bottom:8px;"><strong>副属性（${r.subs.length} / 4）</strong></div>
+    ${r.subs.map(s => `<div class="sub-roll"><div style="display:flex;justify-content:space-between;gap:8px;"><span>${esc(runeSubLabel(s))}</span><strong>+${s.value}</strong></div>
+      ${s.grind || s.enchanted ? `<div class="mon-sub">${s.grind ? `研磨 +${s.grind} · ` : ''}${s.enchanted ? t('已附魔') : ''}</div>` : ''}</div>`).join('') || '<div class="muted">无副属性</div>'}
+    <div class="rune-stat-line" style="margin-top:9px;"><span>Barion 效率</span><strong style="color:var(--yellow);">${r.efficiency}%</strong></div>
+    <div class="rune-stat-line"><span>当前佩戴</span><span>${r.occupied_id ? esc(r.owner_name) : t('仓库')}</span></div>
+    <div class="row" style="margin-top:12px;">${owner ? `<button class="btn btn-sm" onclick="goSingle(${owner.unit_id})">${esc(monsterName(owner))} 精算</button>` : ''}<button class="btn btn-sec btn-sm" onclick="findRuneOwner(${r.rune_id})">定位佩戴魔灵</button></div>`);
+  if (!quiet) {
+    document.querySelectorAll('#runeTbody .clickable-row').forEach(row => row.classList.toggle('selected', Number(row.dataset.runeId) === r.rune_id));
+  }
+}
+
+function findRuneOwner(runeId) {
+  const r = ACCOUNT?.runes.find(x => x.rune_id === Number(runeId));
+  if (!r) return;
+  if (!r.occupied_id) return toast(t('该符文在仓库中'));
+  const m = ACCOUNT.monsters.find(x => x.unit_id === r.occupied_id);
+  if (!m) return toast(t('未找到该符文的佩戴魔灵'));
+  switchTab('tab-codex', document.querySelectorAll('.tab-btn')[1]);
+  showMonsterDetail(m.unit_id);
+}
+
+function populateSingleSelect() {
+  const sel = document.getElementById('singleMonster');
+  const prev = sel.value;
+  sel.innerHTML = lh('');
+  ACCOUNT.monsters.forEach(m => {
+    const o = document.createElement('option');
+    o.value = m.unit_id;
+    o.textContent = lh(`${monsterName(m)} (${localizedElement(m.element)} ${m.stars}★ Lv.${m.level})`);
+    sel.appendChild(o);
+  });
+  if (prev) sel.value = prev;
+}
+
+function goSingle(uid) {
+  document.getElementById('singleMonster').value = uid;
+  switchTab('tab-single', document.querySelectorAll('.tab-btn')[3]);
+}
+
+async function toggleLock(uid, locked) {
+  await api('/api/account/lock', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ unit_id: uid, locked }) });
+  await loadAccount();
+}
+
+function renderRunes(runes) {
+  return `<div class="rune-grid">${runes.map(r => `
+    <div class="rune-box">
+      <div class="rune-title"><span>${r.slot}号位 · ${runeSetName(r)} (${r.stars}★+${r.upgrade})</span><span style="color:var(--yellow)">${r.efficiency}%</span></div>
+      <div><strong>主: ${runeMainLabel(r)} +${r.pri_val}</strong> <span class="muted">(${runeOwnerName(r)})</span></div>
+      ${runePrefix(r) ? `<div class="muted">固有: ${runePrefix(r)}</div>` : ''}
+      <div>${r.subs.map(s => `${runeSubLabel(s)}+${s.value}${s.grind ? `<span class="pos">(${s.grind})</span>` : ''}`).join(' · ')}</div>
+    </div>`).join('')}</div>`;
+}
+
+function fmtDiff(v) { return !v ? '' : (v > 0 ? `<span class="pos">+${v}</span>` : `<span class="neg">${v}</span>`); }
+
+async function runSingleOptimize() {
+  if (!ACCOUNT) return toast(t('请先加载账号数据！'));
+  const num = id => parseInt(document.getElementById(id).value || '0', 10) || 0;
+  const selArr = id => { const v = document.getElementById(id).value; return v ? [parseInt(v, 10)] : []; };
+  const payload = {
+    unit_id: parseInt(document.getElementById('singleMonster').value, 10),
+    required_sets: SELECTED_SETS,
+    slot2_main: selArr('slot2Main'), slot4_main: selArr('slot4Main'), slot6_main: selArr('slot6Main'),
+    min_stats: { hp: num('min_hp'), atk: num('min_atk'), def: num('min_def'), spd: num('min_spd'), cr: num('min_cr'), cd: num('min_cd'), res: num('min_res'), acc: num('min_acc') },
+    objective: document.getElementById('singleObj').value,
+    simulate_15: document.getElementById('sim15').checked,
+    towers: readTowers(),
+    include_equipped: document.getElementById('incEq').checked,
+    use_locks: document.getElementById('useLocks').checked,
+    per_slot_limit: num('perSlotLimit') || 20, top_n: 20,
+  };
+  const box = document.getElementById('singleResultsBox');
+  box.innerHTML = lh(t('Rust 求解中...'));
+  try {
+    const res = await api('/api/optimize/single', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    document.getElementById('singleMeta').textContent = lh(`评估 ${res.evaluated.toLocaleString()} 组合 · 耗时 ${res.elapsed_ms} ms`);
+    if (!res.results.length) { box.innerHTML = lh(`<div style="color:#f87171;">${res.message}</div>`); return; }
+    let html = `<div class="muted" style="font-size:11px;margin-bottom:8px;">固定加成：${towerSummary(payload.towers)}</div>
+      <table><thead><tr><th>#</th><th>套装</th><th>体力</th><th>攻击</th><th>防御</th><th>速度</th><th>暴率</th><th>暴伤</th><th>命中/抵抗</th><th>伤害/EHP</th><th>操作</th></tr></thead><tbody>`;
+    res.results.forEach((r, i) => {
+      const s = r.stats, d = r.diff;
+      html += `<tr><td><strong>${i+1}</strong></td><td>${setNames(s.active_set_names, s.active_sets)||t('散件')}</td>
+        <td>${s.hp}${fmtDiff(d.hp)}</td><td>${s.atk}${fmtDiff(d.atk)}</td><td>${s.def}${fmtDiff(d.def)}</td>
+        <td><strong>${s.spd}</strong>${fmtDiff(d.spd)}</td><td>${s.cr}%${fmtDiff(d.cr)}</td><td>${s.cd}%${fmtDiff(d.cd)}</td>
+        <td>${s.acc}%/${s.res}%</td><td>${s.dmg}/${s.ehp}</td>
+        <td><button class="btn btn-sec btn-sm" onclick="const e=document.getElementById('sd-${i}');e.style.display=e.style.display==='none'?'table-row':'none';">明细</button></td></tr>
+        <tr id="sd-${i}" style="display:${i===0?'table-row':'none'};"><td colspan="11">
+          ${renderRunes(r.runes)}
+          ${renderGear(res.monster)}
+          ${(s.speed_up_effect_pct || s.dmg_dealt_pct || s.dmg_taken_reduction_pct || s.recovery_shield_pct) ? `<div class="muted" style="margin-top:8px;">速度增加效果 +${s.speed_up_effect_pct || 0}% · 遗物增伤 ${s.dmg_dealt_pct || 0}% · 遗物减伤 ${s.dmg_taken_reduction_pct || 0}% · 恢复/护盾 +${s.recovery_shield_pct || 0}%</div>` : ''}
+        </td></tr>`;
+    });
+    box.innerHTML = lh(html + '</tbody></table>');
+  } catch (e) { box.innerHTML = lh(`<div style="color:#f87171;">${e.message}</div>`); }
+}
+
+(async function init() {
+  applyLanguage();
+  loadTowerInputs();
+  await refreshStatus();
+  await loadAccount();
+  await loadDungeonPlans();
+  setInterval(async () => {
+    if (STATUS && STATUS.exporter_running) {
+      const prevHas = STATUS.has_account;
+      const prevUpdates = STATUS.live_updates || 0;
+      await refreshStatus();
+      if ((!prevHas && STATUS.has_account) || (STATUS.live_updates || 0) !== prevUpdates) await loadAccount();
+    }
+  }, 2000);
+})();
+</script>
+</body>
+</script>
+</body>
+</html>

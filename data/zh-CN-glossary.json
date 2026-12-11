@@ -1,0 +1,82 @@
+{
+  "version": "1.0",
+  "updated": "2026-12-06",
+  "locale": "zh-Hans",
+  "sources": [
+    "用户提供的游戏内机制截图",
+    "用户确认的游戏内界面名称",
+    "简体中文版游戏内既有译名"
+  ],
+  "note": "只收录已在游戏内截图或用户界面中确认的简体中文译名；未确认的英文名不自行翻译。",
+  "categories": {
+    "cairos_dungeons": {
+      "巨人地下城": "Giants Keep",
+      "龙之地下城": "Dragons Lair",
+      "死亡地下城": "Necropolis",
+      "精灵地下城": "Elemental Rift",
+      "钢铁地下城": "Steel Sanctuary",
+      "审判地下城": "Judgment Hall"
+    },
+    "rift_beasts": {
+      "焰火魔兽": "Fire Rift Beast",
+      "冰寒魔兽": "Ice Rift Beast",
+      "暴风魔兽": "Wind Rift Beast",
+      "光辉魔兽": "Light Rift Beast",
+      "漆黑魔兽": "Dark Rift Beast"
+    },
+    "rift_raid": {
+      "异界突袭": "Rift Raid",
+      "混沌的魔兽": "Chaos Rift Beast"
+    },
+    "dimensional_raid": {
+      "次元突袭": "Dimensional Raid",
+      "愤怒的次元捕食者": "Angry Dimensional Predator"
+    },
+    "dimensional_hole": {
+      "次元洞口": "Dimensional Hole",
+      "卡勒赞": "Karzhan",
+      "艾鲁尼亚": "Ellunia",
+      "拉莫": "Lumel",
+      "卡尔德隆": "Kaldron",
+      "塞克里翁": "Sekreion",
+      "焰焚炼狱": "Flame Purgatory"
+    },
+    "scenario": {
+      "帕伊摩恩火山": "Faimon Volcano",
+      "法伊恩洞穴": "Faimon Cave（非游戏内正式译名，禁用）",
+      "卢梅尔": "Lumel（非游戏内正式译名，禁用）"
+    },
+    "other_pve": {
+      "塔尔塔罗斯迷宫": "Tartarus Labyrinth",
+      "试炼之塔": "Trial of Ascension"
+    },
+    "monsters": {
+      "火哈（科琳）": "Colleen",
+      "光仙女": "Fran",
+      "光犬神（贝拉德翁）": "Belladeon 2A",
+      "暗犬神（克罗）": "Kro 2A",
+      "二觉火犬神（拉奥克）": "Raoq 2A",
+      "二觉暗哈勒普（塞伦）": "Seren 2A",
+      "火吸血鬼（维德希尔）": "Verdehile",
+      "风企鹅骑士": "Mav",
+      "风沙漠女王（哈托尔）": "Hathor",
+      "风奥雷克尔（瑟拉）": "Seara",
+      "火魔剑士（阿斯塔）": "Astar",
+      "火鬼武者（卡基）": "Kaki",
+      "洛伦": "Loren",
+      "风格里芬（伯纳德）": "Bernard",
+      "风阿努比斯（尤努）": "Iunu",
+      "光圣骑士（贞德）": "Jeanne",
+      "暗伊夫里特（维罗莫斯）": "Veromos",
+      "风天空舞女（查顺）": "Chasun",
+      "火格里芬（斯佩克特拉）": "Spectra",
+      "水精灵（泰伦）": "Tyron",
+      "水凤凰（西格玛鲁斯）": "Sigmarus",
+      "水魔剑士（拉皮斯）": "Lapis"
+    }
+  },
+  "deprecated_translations": [
+    "法伊恩洞穴",
+    "卢梅尔"
+  ]
+}
