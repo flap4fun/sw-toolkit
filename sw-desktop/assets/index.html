@@ -119,10 +119,16 @@
   .file-more { width: 100%; margin-top: 4px; }
   .log-box {
     background: #090c12; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
-    font-family: Consolas, monospace; font-size: 11.5px; height: 220px; overflow-y: auto; white-space: pre-wrap; color: #a7f3d0;
+    font-family: Consolas, monospace; font-size: 11.5px; height: 220px; overflow-y: auto; overscroll-behavior: contain; white-space: pre-wrap; color: #a7f3d0;
   }
-  .log-card { display: flex; flex-direction: column; }
-  .log-card .log-box { flex: 1; height: auto; min-height: 320px; }
+  .log-card { display: flex; flex-direction: column; min-height: 0; }
+  #tab-home .grid-2 .log-card {
+    align-self: start; position: sticky; top: 120px;
+    height: clamp(420px, calc(100vh - 150px), 760px);
+    overflow: hidden;
+  }
+  .log-card .log-box { flex: 1 1 0; height: auto; min-height: 0; max-height: 100%; }
+  @media (max-width: 1100px) { #tab-home .grid-2 .log-card { position: static; height: 480px; } }
   .toast { position: fixed; right: 18px; bottom: 18px; background: #1e293b; border: 1px solid var(--accent); padding: 9px 15px; border-radius: 8px; display: none; z-index: 99; }
   .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
   .page-head h2 { font-size: 19px; margin: 0 0 5px; }
@@ -232,7 +238,7 @@
             <button class="btn btn-sec btn-sm" onclick="applyDataDir()" data-i18n="应用目录">应用目录</button>
             <button class="btn btn-sec btn-sm" onclick="resetDataDir()" data-i18n="恢复默认">恢复默认</button>
           </div>
-          <div class="muted" style="font-size:11.5px;" data-i18n="切换会迁移 data、certs、cache，完成后需要重启软件。抓包运行时不能切换。">切换会迁移 data、certs、cache，完成后需要重启软件。抓包运行时不能切换。</div>
+          <div class="muted" style="font-size:11.5px;" data-i18n="切换会迁移 data、certs，完成后需要重启软件；缓存会在使用时重新生成。抓包运行时不能切换。">切换会迁移 data、certs，完成后需要重启软件；缓存会在使用时重新生成。抓包运行时不能切换。</div>
         </div>
       </div>
       <div>
@@ -448,7 +454,7 @@ const I18N = {
   "导出 JSON 不含建筑等级，因此塔加成需手动填写并自动保存在本机。仅应用当前魔灵对应属性的攻击塔。": "Export JSON omits building levels. Enter tower bonuses manually; they are saved locally. Only the monster’s elemental ATK tower applies.",
   "搜索已拥有魔灵和召唤封印所记录，按属性、星级、觉醒状态筛选；点击行查看基础资料与当前面板。": "Search owned monsters and shrine records. Filter by element, stars and awakening; click a row for base and current stats.",
   "当前装备：主属性计入；遗物独特效果计入；神器副效果不改变静态面板（速度增加效果单独显示）": "Equipped: main stats and unique relic effects count; artifact secondary effects do not change static stats (SPD buff shown separately).",
-  "切换会迁移 data、certs、cache，完成后需要重启软件。抓包运行时不能切换。": "Switching migrates data, certs and cache, then requires a restart. It is unavailable while capture is running.",
+  "切换会迁移 data、certs，完成后需要重启软件；缓存会在使用时重新生成。抓包运行时不能切换。": "Switching migrates data and certs, then requires a restart. Cache is rebuilt as needed. It is unavailable while capture is running.",
   "开启抓包后在游戏内打开一次「召唤封印所」即可自动同步；原星级和觉醒资格来自图鉴资料。": "Start capture and open the Summoning Shrine in-game once to sync. Base stars and awakening eligibility come from the codex.",
   "暂无召唤封印所数据（启动抓包并在游戏内打开一次召唤封印所建筑即可自动捕获）": "No shrine data. Start capture and open the Summoning Shrine in-game.",
   "方案已保存到 data/dungeon_plans.json": "Plan saved to data/dungeon_plans.json",
