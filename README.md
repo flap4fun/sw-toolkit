@@ -85,6 +85,8 @@ Within the working directory:
 | `data/*.json` | Imported or named account snapshots |
 | `data/dungeon_plans.json` | Manual dungeon loadouts |
 | `data/dungeon_plans.json.bak` | Backup created before overwriting or deleting plans |
+| `data/dimension_arena/` | Latest captured Dimension Arena request/response payloads by command |
+| `data/api_captures/` | Latest captured non-battle API request/response payloads by command |
 | `certs/` | Generated local CA and leaf certificates, including private keys |
 | `cache/icons/` | Cached monster icons |
 | `sw-toolkit.config.json` | Portable-mode configuration (only in portable mode) |

@@ -1,4 +1,4 @@
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::collections::HashSet;
 
 /// Apply one captured gateway request/response pair to the last full account
@@ -21,7 +21,9 @@ pub fn apply_live_update(snapshot: &mut Value, request: &Value, response: &Value
         return false;
     }
 
-    let changed = if is_battle_result_command(command) {
+    let changed = if is_dimension_arena_command(command) {
+        apply_dimension_arena_update(snapshot, command, request, response)
+    } else if is_battle_result_command(command) {
         apply_battle_result(snapshot, response)
     } else if command.starts_with("SacrificeUnit") {
         apply_unit_consume_and_upgrade(snapshot, request, response)
@@ -151,6 +153,10 @@ fn is_ignored_command(command: &str) -> bool {
     )
 }
 
+fn is_dimension_arena_command(command: &str) -> bool {
+    command.starts_with("dimensionarena_")
+}
+
 fn is_battle_result_command(command: &str) -> bool {
     (command.starts_with("Battle") && command.to_ascii_lowercase().contains("result"))
         || matches!(
@@ -160,6 +166,55 @@ fn is_battle_result_command(command: &str) -> bool {
                 | "FinishRepeatBattle"
                 | "BattleRepeatResult"
         )
+}
+
+/// Preserve every Dimension Arena response in the account snapshot. The mode
+/// uses a separate seasonal collection, deck and rune pool, so these payloads
+/// must not be folded into the normal monster/rune lists.
+fn apply_dimension_arena_update(
+    snapshot: &mut Value,
+    command: &str,
+    request: &Value,
+    response: &Value,
+) -> bool {
+    let Some(snapshot_obj) = snapshot.as_object_mut() else {
+        return false;
+    };
+
+    {
+        let entry = snapshot_obj
+            .entry("dimension_arena".to_string())
+            .or_insert_with(|| Value::Object(serde_json::Map::new()));
+        if !entry.is_object() {
+            *entry = json!({});
+        }
+        let da = entry.as_object_mut().expect("dimension_arena object");
+        let commands = da
+            .entry("commands".to_string())
+            .or_insert_with(|| Value::Object(serde_json::Map::new()));
+        if !commands.is_object() {
+            *commands = json!({});
+        }
+        commands.as_object_mut().expect("commands object").insert(
+            command.to_string(),
+            json!({
+                "request": request,
+                "response": response,
+            }),
+        );
+    }
+
+    // Keep compatibility with the existing top-level Dimension Arena fields
+    // that are already present in login snapshots.
+    if let Some(response_obj) = response.as_object() {
+        for (key, value) in response_obj {
+            if key.starts_with("dimension_arena_") || key == "dimensionarena" {
+                snapshot_obj.insert(key.clone(), value.clone());
+            }
+        }
+    }
+
+    true
 }
 
 fn apply_battle_result(snapshot: &mut Value, response: &Value) -> bool {
@@ -1327,6 +1382,35 @@ fn patch_unit_storage_delta(snapshot: &mut Value, delta: &Value) -> bool {
 mod tests {
     use super::apply_live_update;
     use serde_json::json;
+
+    #[test]
+    fn dimension_arena_payloads_are_preserved_separately() {
+        let mut snapshot = json!({
+            "wizard_info": { "wizard_id": 1, "wizard_name": "tester" },
+            "unit_list": [],
+            "runes": []
+        });
+        let request = json!({ "command": "dimensionarena_getSeasonInfo" });
+        let response = json!({
+            "command": "dimensionarena_getSeasonInfo",
+            "ret_code": 0,
+            "season_info": { "season_id": 2 },
+            "dimension_arena_user_info": { "dimension_arena_scroll": 3 }
+        });
+
+        assert!(apply_live_update(&mut snapshot, &request, &response));
+        assert_eq!(
+            snapshot["dimension_arena"]["commands"]["dimensionarena_getSeasonInfo"]["response"]
+                ["season_info"]["season_id"],
+            2
+        );
+        assert_eq!(
+            snapshot["dimension_arena_user_info"]["dimension_arena_scroll"],
+            3
+        );
+        assert_eq!(snapshot["unit_list"], json!([]));
+        assert_eq!(snapshot["runes"], json!([]));
+    }
 
     #[test]
     fn upgrades_replace_matching_equipped_rune() {

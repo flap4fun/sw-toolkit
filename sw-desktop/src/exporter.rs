@@ -731,6 +731,76 @@ impl ExporterController {
     }
 }
 
+fn store_dimension_arena_capture(
+    data_dir: &Path,
+    command: &str,
+    request: &Value,
+    response: &Value,
+) -> Result<PathBuf, String> {
+    store_api_capture(
+        &data_dir.join("dimension_arena"),
+        command,
+        request,
+        response,
+    )
+}
+
+fn should_capture_generic_api(command: &str) -> bool {
+    if command.is_empty()
+        || command.starts_with("dimensionarena_")
+        || command.starts_with("Battle")
+        || matches!(
+            command,
+            "HubUserLogin" | "GuestLogin" | "GetWizardDataPart1" | "getUnitStorageList"
+        )
+    {
+        return false;
+    }
+    !matches!(
+        command,
+        "UpdateAlive"
+            | "UpdateAlive_V2"
+            | "GetEventTimeTable"
+            | "getInstanceList"
+            | "CheckDarkPortalStatus"
+            | "GetServerStatus"
+            | "getInappProductInfo"
+            | "getNoticeNews"
+            | "getUpdatedDataBeforeWebEvent"
+            | "getUpdatedDataAfterWebEvent"
+            | "GetAccountBlockList"
+            | "getServerArenaRewardInfoForNoti_v2"
+    )
+}
+
+fn store_api_capture(
+    dir: &Path,
+    command: &str,
+    request: &Value,
+    response: &Value,
+) -> Result<PathBuf, String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("创建 API 报文目录失败: {e}"))?;
+    let safe_command: String = command
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let path = dir.join(format!("{safe_command}.json"));
+    let payload = json!({
+        "captured_at": Local::now().to_rfc3339(),
+        "command": command,
+        "request": request,
+        "response": response,
+    });
+    write_json_atomic(&path, &payload)?;
+    Ok(path)
+}
+
 async fn read_http_msg<R: tokio::io::AsyncRead + Unpin>(
     reader: &mut BufReader<R>,
     is_response: bool,
@@ -935,6 +1005,24 @@ async fn handle_conn(
                     .unwrap_or("unknown")
                     .to_string();
                 let request_value = decrypt_response(&req_body).unwrap_or(Value::Null);
+                if cmd.starts_with("dimensionarena_") {
+                    match store_dimension_arena_capture(&data_dir, &cmd, &request_value, &val) {
+                        Ok(path) => ctrl.push_log(format!(
+                            "📀 已保存次元竞技场报文: {cmd} -> {}",
+                            path.display()
+                        )),
+                        Err(e) => ctrl.push_log(format!("保存次元竞技场报文失败: {e}")),
+                    }
+                } else if should_capture_generic_api(&cmd) {
+                    if let Err(e) = store_api_capture(
+                        &data_dir.join("api_captures"),
+                        &cmd,
+                        &request_value,
+                        &val,
+                    ) {
+                        ctrl.push_log(format!("保存 API 报文失败: {e}"));
+                    }
+                }
                 ctrl.push_log(format!("[{hostname}] 捕获 API 指令: {cmd}"));
                 if cmd == "HubUserLogin" || cmd == "GuestLogin" {
                     let wname = val
@@ -1088,6 +1176,73 @@ mod tests {
         let saved: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(saved["ok"], true);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn dimension_arena_capture_is_written_to_separate_directory() {
+        let dir = std::env::temp_dir().join(format!(
+            "sw-desktop-dimension-arena-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let request = json!({ "command": "dimensionarena_getSeasonInfo" });
+        let response = json!({
+            "command": "dimensionarena_getSeasonInfo",
+            "ret_code": 0,
+            "season_info": { "season_id": 2 }
+        });
+
+        let path = store_dimension_arena_capture(
+            &dir,
+            "dimensionarena_getSeasonInfo",
+            &request,
+            &response,
+        )
+        .unwrap();
+        assert_eq!(
+            path,
+            dir.join("dimension_arena/dimensionarena_getSeasonInfo.json")
+        );
+        let saved: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert_eq!(saved["response"]["season_info"]["season_id"], 2);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn generic_api_capture_skips_noise_and_writes_latest_payload() {
+        assert!(!should_capture_generic_api("UpdateAlive"));
+        assert!(!should_capture_generic_api("BattleDungeonResult_V2"));
+        assert!(!should_capture_generic_api("HubUserLogin"));
+        assert!(!should_capture_generic_api("dimensionarena_getSeasonInfo"));
+        assert!(should_capture_generic_api(
+            "GetGuildSiegeParticipatedSiegeIdList"
+        ));
+        assert!(should_capture_generic_api("arenav2_getWizardList"));
+
+        let dir = std::env::temp_dir().join(format!(
+            "sw-desktop-api-capture-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let request = json!({ "command": "GetGuildSiegeParticipatedSiegeIdList" });
+        let response = json!({
+            "command": "GetGuildSiegeParticipatedSiegeIdList",
+            "ret_code": 0,
+            "siege_id_list": [123]
+        });
+
+        let path = store_api_capture(
+            &dir,
+            "GetGuildSiegeParticipatedSiegeIdList",
+            &request,
+            &response,
+        )
+        .unwrap();
+        let saved: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert_eq!(saved["response"]["siege_id_list"][0], 123);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[cfg(windows)]
