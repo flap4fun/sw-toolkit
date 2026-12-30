@@ -36,7 +36,7 @@ use crate::dungeon_plans::{
 };
 use crate::exporter::{
     cleanup_stale_hosts_if_needed, install_ca_windows, is_admin, remove_hosts, run_diagnostics,
-    BattleCaptureMode, ExporterController,
+    ExporterController,
 };
 use crate::models::{
     compute_build_stats, load_account_file, parse_account_value, AccountData, AccountSummary,
@@ -267,7 +267,6 @@ async fn api_status(State(state): State<Arc<AppState>>) -> Json<Value> {
         "exporter_running": running,
         "last_export_at": state.exporter.get_last_export_at(),
         "live_updates": state.exporter.get_live_updates(),
-        "battle_capture": state.exporter.battle_capture_status(),
         "diagnostics": diag,
         "logs": state.exporter.get_logs(),
         "data_files": files,
@@ -481,60 +480,6 @@ async fn api_exporter_stop(State(state): State<Arc<AppState>>) -> impl IntoRespo
     (
         StatusCode::OK,
         Json(json!({"ok": true, "message": "已停止抓包并还原 hosts"})),
-    )
-}
-
-#[derive(Deserialize)]
-struct BattleCaptureStartRequest {
-    mode: String,
-}
-
-async fn api_battle_capture_start(
-    State(state): State<Arc<AppState>>,
-    Json(payload): Json<BattleCaptureStartRequest>,
-) -> impl IntoResponse {
-    if !state.exporter.running.load(Ordering::SeqCst) {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({"ok": false, "detail": "请先启动 Steam 抓包，再开启战斗报文保存"})),
-        );
-    }
-    let mode = match payload.mode.as_str() {
-        "next" => BattleCaptureMode::Next,
-        "continuous" => BattleCaptureMode::Continuous,
-        _ => {
-            return (
-                StatusCode::BAD_REQUEST,
-                Json(json!({"ok": false, "detail": "未知的战斗报文保存模式"})),
-            )
-        }
-    };
-    match state.exporter.start_battle_capture(&state.data_dir, mode) {
-        Ok(file) => (
-            StatusCode::OK,
-            Json(json!({
-                "ok": true,
-                "message": format!("已开始保存战斗报文: {}", file.display()),
-                "battle_capture": state.exporter.battle_capture_status(),
-            })),
-        ),
-        Err(e) => (
-            StatusCode::BAD_REQUEST,
-            Json(json!({"ok": false, "detail": e})),
-        ),
-    }
-}
-
-async fn api_battle_capture_stop(State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    let file = state.exporter.stop_battle_capture();
-    (
-        StatusCode::OK,
-        Json(json!({
-            "ok": true,
-            "message": file.map(|p| format!("已停止保存战斗报文: {}", p.display()))
-                .unwrap_or_else(|| "当前没有正在保存的战斗报文".to_string()),
-            "battle_capture": state.exporter.battle_capture_status(),
-        })),
     )
 }
 
@@ -1039,14 +984,6 @@ fn app_router(state: Arc<AppState>, port: u16) -> Router {
         .route("/api/exporter/clean-hosts", post(api_clean_hosts))
         .route("/api/exporter/start", post(api_exporter_start))
         .route("/api/exporter/stop", post(api_exporter_stop))
-        .route(
-            "/api/exporter/battle-capture/start",
-            post(api_battle_capture_start),
-        )
-        .route(
-            "/api/exporter/battle-capture/stop",
-            post(api_battle_capture_stop),
-        )
         .route("/api/exporter/sync-latest", post(api_sync_latest))
         .route("/api/account", get(api_get_account))
         .route("/api/account/load-file", post(api_load_file))

@@ -33,12 +33,6 @@ The desktop app is the primary interface. An earlier Python/FastAPI rune optimiz
 - **Manual dungeon loadouts** with a dungeon, team, leader, runes, artifacts, relics, and notes. Selecting a monster preloads its current equipment for manual adjustment.
 - Loadout validation checks team membership, rune slots, duplicate equipment, and account ownership. Plans can be created, copied, deleted, searched, and filtered by dungeon.
 
-### Battle capture
-
-- **Capture next battle** or **continuous capture** while the proxy is running.
-- Decrypted `Battle` requests and responses are saved under `data/battle_captures/` for offline review.
-- Battle capture is a recorder, not a combat simulator or damage predictor.
-
 ## Windows quick start
 
 ### Requirements
@@ -61,8 +55,7 @@ The desktop app is the primary interface. An earlier Python/FastAPI rune optimiz
 2. Run `sw-desktop\target\release\sw-desktop.exe`. Accept the Windows elevation prompt when requested; capture requires administrator privileges.
 3. In the capture section, install the local root certificate and start the Steam capture proxy. Review the built-in diagnostics if port 443, hosts entries, or DNS forwarding look wrong.
 4. Launch the Steam version of Summoners War and log in. The app imports the account snapshot and applies live updates.
-5. Open the battle capture section and choose **Capture next battle** or **Continuous capture** when you need battle logs.
-6. Stop capture before exiting. Stopping the proxy or closing the app restores the managed hosts entries. If the app exited unexpectedly, use **Clean hosts** to remove leftover `qpyou.cn` redirects.
+5. Stop capture before exiting. Stopping the proxy or closing the app restores the managed hosts entries. If the app exited unexpectedly, use **Clean hosts** to remove leftover `qpyou.cn` redirects.
 
 The repository also includes elevated Windows helper launchers under [`scripts/windows/`](scripts/windows/) for the legacy Python capture tools. The desktop app provides the recommended, integrated workflow.
 
@@ -92,7 +85,6 @@ Within the working directory:
 | `data/*.json` | Imported or named account snapshots |
 | `data/dungeon_plans.json` | Manual dungeon loadouts |
 | `data/dungeon_plans.json.bak` | Backup created before overwriting or deleting plans |
-| `data/battle_captures/` | Captured battle request/response logs |
 | `certs/` | Generated local CA and leaf certificates, including private keys |
 | `cache/icons/` | Cached monster icons |
 | `sw-toolkit.config.json` | Portable-mode configuration (only in portable mode) |
@@ -101,7 +93,7 @@ Installed-mode configuration is stored at `%APPDATA%\SW-Toolkit\config.json`. A 
 
 Shared tracked reference data lives under [`assets/`](assets/), separate from runtime account data. The legacy Python tools default to the repository-local `runtime/` directory and accept the same `SW_TOOLKIT_DATA_DIR` override.
 
-Account snapshots and battle captures may contain sensitive game-account data. Keep backups private and do not publish them. The repository ignores local data, certificates, caches, executables, and environment files.
+Account snapshots may contain sensitive game-account data. Keep backups private and do not publish them. The repository ignores local data, certificates, caches, executables, and environment files.
 
 ## Legacy Web optimizer
 
@@ -139,11 +131,11 @@ node tests/desktop/test_desktop_i18n.js
 .venv\Scripts\python.exe tests/integration/verify_all.py
 ```
 
-The unit suite covers decryption, optimizer behavior, reconciliation, Web security, and desktop UI regressions. `tests/integration/verify_all.py` is an end-to-end verification script that also generates local test certificates in the configured runtime directory.
+The unit suite covers optimizer behavior, Web security, Web i18n, and desktop UI regressions. `tests/integration/verify_all.py` is an end-to-end verification script that also generates local test certificates in the configured runtime directory.
 
 ### Offline helper scripts
 
-[`scripts/`](scripts/) contains optional utilities grouped by purpose: `windows/` for elevated launchers, `capture/` for monitoring and log decryption, `data/` for shared game-data generation, and `analysis/` for offline battle-artifact analysis. These tools do not automate gameplay.
+[`scripts/`](scripts/) contains optional utilities grouped by purpose: `windows/` for elevated launchers, `capture/` for local game-table (`localvalue.dat`) decryption, and `data/` for shared game-data generation. These tools do not automate gameplay.
 
 ## Project structure
 
@@ -161,14 +153,12 @@ sw-toolkit/
 │   └── web/
 ├── scripts/
 │   ├── windows/         # Elevated bat / PowerShell launchers
-│   ├── capture/         # Monitoring, decryption, snapshot reconciliation
-│   ├── data/            # Shared game-data generation
-│   └── analysis/        # Offline battle-artifact analysis
+│   ├── capture/         # Local game-table (localvalue.dat) decryption
+│   └── data/            # Shared game-data generation
 ├── tests/
 │   ├── desktop/
 │   ├── legacy_py/
-│   ├── integration/
-│   └── fixtures/
+│   └── integration/
 ├── docs/                # Tracked documentation only
 ├── runtime/             # Ignored local data, certs, cache, and reports
 ├── data/                # Ignored legacy local account data
@@ -184,7 +174,7 @@ sw-toolkit/
 - **Trusting the local CA changes your system trust settings.** Only install the certificate generated by this tool on a machine you control. The CA private key is stored unencrypted in `certs/`; protect that directory and never share it.
 - **Capture is administrative and intercepts supported game traffic.** Review the scripts before running them with elevation. Stop the proxy when you are finished.
 - **Hosts changes are managed automatically.** The app cleans stale `qpyou.cn` entries at startup and restores managed entries on stop/exit. After an abnormal exit, run the cleanup action and verify your hosts file.
-- **Local does not mean risk-free.** Exported JSON and battle captures may contain account identifiers and gameplay data. The app protects its loopback API with Host/Origin checks and a launch token, but you should still avoid exposing local services or running untrusted builds with administrator privileges.
+- **Local does not mean risk-free.** Exported JSON may contain account identifiers and gameplay data. The app protects its loopback API with Host/Origin checks and a launch token, but you should still avoid exposing local services or running untrusted builds with administrator privileges.
 - The app fetches missing monster icons from SWARFARM; no cloud account service or telemetry is provided by this project.
 - Do not commit account exports, captures, certificates, private keys, or personal configuration. Check [`.gitignore`](.gitignore) before sharing files.
 

@@ -5,7 +5,7 @@
 - `sw-desktop/` is the primary Rust desktop application. Its UI is embedded from `sw-desktop/assets/index.html`.
 - `assets/` contains tracked shared resources used by both the desktop app and Python tools.
 - `legacy/` contains the optional Python exporter, optimizer, and Web UI.
-- `scripts/` contains operational utilities grouped by Windows launchers, capture, data generation, and analysis.
+- `scripts/` contains operational utilities grouped by Windows launchers, capture, and data generation.
 - `tests/` mirrors the desktop, legacy, and integration boundaries.
 - `docs/` contains tracked documentation only.
 

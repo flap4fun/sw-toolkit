@@ -23,9 +23,9 @@ class DesktopUiTests(unittest.TestCase):
 
     def test_active_actions_are_wired_to_current_routes(self) -> None:
         html = HTML.read_text(encoding="utf-8")
-        for action in ("startExporter", "toggleBattleCapture", "runSingleOptimize", "saveCurrentDungeonPlan"):
+        for action in ("startExporter", "runSingleOptimize", "saveCurrentDungeonPlan"):
             self.assertIn(action, html)
-        for route in ("/api/exporter/start", "/api/exporter/battle-capture/start", "/api/optimize/single", "/api/dungeon/plans"):
+        for route in ("/api/exporter/start", "/api/optimize/single", "/api/dungeon/plans"):
             self.assertIn(route, html)
 
     def test_default_language_and_persistent_toggle(self) -> None:
@@ -62,6 +62,12 @@ class DesktopUiTests(unittest.TestCase):
         self.assertNotIn('id="tab-sim"', html)
         self.assertNotIn("/api/simulate/", html)
 
+    def test_removed_battle_capture_is_not_referenced(self) -> None:
+        html = HTML.read_text(encoding="utf-8")
+        self.assertNotIn("battleCaptureMode", html)
+        self.assertNotIn("toggleBattleCapture", html)
+        self.assertNotIn("/api/exporter/battle-capture/", html)
+
     def test_header_and_primary_grid_are_wrap_safe(self) -> None:
         html = HTML.read_text(encoding="utf-8")
         css = re.search(r"<style>(.*?)</style>", html, re.DOTALL).group(1)
@@ -85,7 +91,7 @@ class DesktopUiTests(unittest.TestCase):
     def test_home_grid_balances_columns_and_constrains_log(self) -> None:
         html = HTML.read_text(encoding="utf-8")
         css = re.search(r"<style>(.*?)</style>", html, re.DOTALL).group(1)
-        self.assertRegex(css, r'#tab-home \.grid-2\s*\{[^}]*"capture log"\s+"battle log"\s+"data files"')
+        self.assertRegex(css, r'#tab-home \.grid-2\s*\{[^}]*"capture log"\s+"data log"\s+"files files"')
         self.assertRegex(css, r"\.log-card\s*\{[^}]*display:\s*flex")
         self.assertRegex(css, r"#tab-home \.grid-2 \.log-card\s*\{[^}]*position:\s*static[^}]*height:\s*clamp\([^}]*overflow:\s*hidden")
         self.assertRegex(css, r"\.log-card \.log-box\s*\{[^}]*flex:\s*1 1 0[^}]*min-height:\s*0[^}]*max-height:\s*100%")

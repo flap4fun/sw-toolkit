@@ -39,15 +39,14 @@
   .grid-2 { display: grid; grid-template-columns: minmax(360px, 420px) minmax(0, 1fr); gap: 16px; align-items: start; }
   #tab-home .grid-2 {
     grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
-    grid-template-areas: "capture log" "battle log" "data files";
+    grid-template-areas: "capture log" "data log" "files files";
     align-items: stretch;
   }
   #tab-home .grid-2 > div { display: contents; }
   #tab-home .grid-2 .card { margin-bottom: 0; }
   #tab-home .grid-2 > div:first-child > .card:nth-child(1) { grid-area: capture; }
-  #tab-home .grid-2 > div:first-child > .card:nth-child(2) { grid-area: battle; }
-  #tab-home .grid-2 > div:first-child > .card:nth-child(3) { grid-area: files; }
-  #tab-home .grid-2 > div:first-child > .card:nth-child(4) { grid-area: data; }
+  #tab-home .grid-2 > div:first-child > .card:nth-child(2) { grid-area: files; }
+  #tab-home .grid-2 > div:first-child > .card:nth-child(3) { grid-area: data; }
   #tab-home .grid-2 > div:last-child > .card { grid-area: log; }
   .optimizer-layout { align-items: stretch; }
   .optimizer-layout > div:last-child { display: flex; }
@@ -87,7 +86,7 @@
   .plan-gear-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 9px; }
   .plan-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .plan-message { min-height: 20px; margin-top: 8px; font-size: 11.5px; }
-  @media (max-width: 1100px) { .grid-2 { grid-template-columns: 1fr; } .optimizer-layout { align-items: start; } #tab-home .grid-2 { grid-template-columns: 1fr; grid-template-areas: "capture" "battle" "data" "files" "log"; } .plan-layout { grid-template-columns: 1fr; } #tab-dungeons .plan-layout > .card:first-child { position: static; } .plan-list { max-height: 280px; } }
+  @media (max-width: 1100px) { .grid-2 { grid-template-columns: 1fr; } .optimizer-layout { align-items: start; } #tab-home .grid-2 { grid-template-columns: 1fr; grid-template-areas: "capture" "data" "files" "log"; } .plan-layout { grid-template-columns: 1fr; } #tab-dungeons .plan-layout > .card:first-child { position: static; } .plan-list { max-height: 280px; } }
   .chips { display: flex; flex-wrap: wrap; gap: 5px; }
   .chip { padding: 4px 8px; border-radius: 6px; font-size: 11.5px; cursor: pointer; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); user-select: none; }
   .chip.selected { background: rgba(79,140,255,.24); border-color: var(--accent); color: #fff; }
@@ -203,18 +202,6 @@
           </div>
           <div class="muted" style="font-size:11.5px;margin:-4px 0 10px;" data-i18n="抓包运行期间会自动同步魔灵升级/升星/觉醒/抽卡/挪仓库、符文与神器强化/出售/装备/掉落及魔力石变化；点击「重新导出最新数据」可立即写盘并刷新账号。">抓包运行期间会自动同步魔灵升级/升星/觉醒/抽卡/挪仓库、符文与神器强化/出售/装备/掉落及魔力石变化；点击「重新导出最新数据」可立即写盘并刷新账号。</div>
           <div id="diagBox" style="font-size:12px;line-height:1.7;"></div>
-        </div>
-        <div class="card">
-          <h3 data-i18n="战斗报文保存">战斗报文保存</h3>
-          <div class="row" style="margin-bottom:8px;">
-            <select id="battleCaptureMode">
-              <option value="next" data-i18n="仅下一场（收到结果后自动停止）">仅下一场（收到结果后自动停止）</option>
-              <option value="continuous" data-i18n="持续保存（直到手动停止）">持续保存（直到手动停止）</option>
-            </select>
-            <button class="btn btn-green" id="btnBattleCapture" onclick="toggleBattleCapture()" data-i18n="开始保存战斗报文">开始保存战斗报文</button>
-          </div>
-          <div id="battleCaptureStatus" class="muted" style="font-size:11.5px;line-height:1.6;" data-i18n="未启用">未启用</div>
-          <div class="muted" style="font-size:11.5px;margin-top:6px;" data-i18n="只保存 Battle 开头的解密请求/响应；自动战斗和重复战斗也会逐场捕获。文件写入 data/battle_captures/。">只保存 Battle 开头的解密请求/响应；自动战斗和重复战斗也会逐场捕获。文件写入 data/battle_captures/。</div>
         </div>
         <div class="card">
           <h3 data-i18n="本地账号 JSON 文件管理">本地账号 JSON 文件管理</h3>
@@ -448,7 +435,6 @@ window.SW_API_TOKEN = "__SW_API_TOKEN__";
 let LANG = (() => { try { return localStorage.getItem('sw-toolkit-language') === 'zh' ? 'zh' : 'en'; } catch (_) { return 'en'; } })();
 const I18N = {
   "抓包运行期间会自动同步魔灵升级/升星/觉醒/抽卡/挪仓库、符文与神器强化/出售/装备/掉落及魔力石变化；点击「重新导出最新数据」可立即写盘并刷新账号。": "While capture is active, monster upgrades, awakening, summons, storage, runes, artifacts and crystals sync automatically. Click “Export Latest Data” to write and refresh immediately.",
-  "只保存 Battle 开头的解密请求/响应；自动战斗和重复战斗也会逐场捕获。文件写入 data/battle_captures/。": "Only decrypted requests/responses beginning with Battle are saved, including auto and repeat battles. Files are written to data/battle_captures/.",
   "手动保存队伍、队长和每只魔灵的符文/神器/遗物；选择魔灵会自动载入当前配装，可再手动调整。不会自动推荐，也不会直接改动游戏。": "Save teams, leaders, runes, artifacts and relics manually. Selecting a monster loads its current build for editing. No automatic recommendations or game changes.",
   "按游戏内方式浏览全部符文：槽位、套装、主副属性、佩戴状态与强化等级均可筛选。当前为导出数据快照，仅查看，不直接修改游戏。": "Browse exported runes by slot, set, stats, owner and upgrade. This is a read-only snapshot and does not modify the game.",
   "导出 JSON 不含建筑等级，因此塔加成需手动填写并自动保存在本机。仅应用当前魔灵对应属性的攻击塔。": "Export JSON omits building levels. Enter tower bonuses manually; they are saved locally. Only the monster’s elemental ATK tower applies.",
@@ -461,7 +447,6 @@ const I18N = {
   "中文名 / 英文名 / 原始名 / 觉醒名 / 定位...": "Chinese / English / base / awakened name / role...",
   "符文编号 / 主属性 / 副属性 / 佩戴魔灵...": "Rune ID / main stat / substats / owner...",
   "暂无账号 JSON 文件，请先抓包导出或手动导入。": "No account JSON files. Capture or import one first.",
-  "请先启动 Steam 抓包，再开启战斗报文保存": "Start Steam capture before battle capture",
   "检测到 198.18.x.x Fake-IP": "198.18.x.x Fake-IP detected",
   "暂无配装方案。点击「新建」开始手动配装。": "No dungeon plans yet. Click “New” to start a manual loadout.",
   "。\\n\\n确定只保存魔灵、不保存符文吗？": ".\\n\\nSave monsters without runes?",
@@ -474,7 +459,6 @@ const I18N = {
   "未获取（点击右上角一键提权重启）": "Not granted (use Restart as Administrator above)",
   "封印所记录不包含个体等级与配装。": "Shrine records do not include individual levels or builds.",
   "beneficial_block": "Buff Blocker",
-  "仅下一场（收到结果后自动停止）": "Next battle only (stop after result)",
   "输入新的数据目录绝对路径...": "Enter an absolute data directory path...",
   "未安装（点上方 ① 一键安装）": "Not installed (click ① above)",
   "数据目录已切换，请重启软件生效": "Data directory changed; restart to apply",
@@ -494,7 +478,6 @@ const I18N = {
   "已受 Windows 信任": "Trusted by Windows",
   "确定将数据目录切换到：\\n": "Switch data directory to:\\n",
   "移动（原目录数据会被移走）": "Move (remove source data)",
-  "持续保存（直到手动停止）": "Continuous (until stopped)",
   "开始 Rust 极速求解": "Run Rust Optimizer",
   "没有符合筛选条件的符文。": "No runes match the filters.",
   "🛡️ 以管理员身份重启": "🛡️ Restart as Administrator",
@@ -531,7 +514,6 @@ const I18N = {
   "4. 单魔灵精算": "4. Single Optimizer",
   "5. 地下城配装": "5. Dungeon Loadouts",
   "清理 hosts": "Clean hosts",
-  "开始保存战斗报文": "Start Battle Capture",
   "搜索文件名...": "Search filenames...",
   "原星级 / 当前": "Base / Current stars",
   "攻击伤害期望最大": "Maximize expected damage",
@@ -546,7 +528,6 @@ const I18N = {
   "没有匹配的文件。": "No matching files.",
   "显示更多（剩余 ": "Show more (",
   "未装备神器/遗物": "No artifacts/relics equipped",
-  "停止保存战斗报文": "Stop Battle Capture",
   "暂无觉醒名称资料": "No awakening name data",
   "速度增加效果 +": "SPD buff +",
   "Material": "Material",
@@ -578,7 +559,6 @@ const I18N = {
   "Support": "Support",
   "support": "Support",
   "一键抓包导出": "Steam Export",
-  "战斗报文保存": "Battle Log Capture",
   "等待账号数据": "Waiting for account data",
   "支持二次觉醒": "Supports SA",
   "仅召唤封印所": "Shrine only",
@@ -644,8 +624,6 @@ const I18N = {
   "当前目录：": "Data root: ",
   "默认目录：": "Default: ",
   "配置文件：": "Config: ",
-  "正在保存：": "Saving: ",
-  "最近文件：": "Latest file: ",
   "导入成功！": "Imported successfully!",
   "魔灵 / ": "monsters / ",
   " 个，共 ": "–",
@@ -719,7 +697,6 @@ const I18N = {
   "none": "None",
   "tank": "Tank",
   "检测中": "Checking",
-  "未启用": "Not enabled",
   "原星级": "Base stars",
   "未觉醒": "Not awakened",
   "已觉醒": "Awakened",
@@ -797,7 +774,6 @@ const I18N = {
   "风塔": "Wind tower",
   "光塔": "Light tower",
   "暗塔": "Dark tower",
-  " 条": " records",
   "符文": "runes",
   "散件": "Broken",
   "精算": "Optimize",
@@ -1331,8 +1307,6 @@ async function refreshStatus() {
     <div>${!d.fake_ip_detected ? '✅' : '❌'} DNS 解析：${!d.fake_ip_detected ? '正常公网 IP（已绕过 Fake-IP）' : t('检测到 198.18.x.x Fake-IP')}</div>
     <div>🕒 最近导出：${STATUS.last_export_at || t('尚未导出')} · 实时同步 ${STATUS.live_updates || 0} 次</div>`);
 
-  renderBattleCaptureStatus();
-
   const logs = STATUS.logs || [];
   if (logs.length) {
     const lb = document.getElementById('logBox');
@@ -1503,41 +1477,6 @@ async function startExporter() {
 async function stopExporter() {
   try { const r = await api('/api/exporter/stop', { method: 'POST' }); toast(r.message); refreshStatus(); }
   catch (e) { toast(e.message); }
-}
-function renderBattleCaptureStatus() {
-  const btn = document.getElementById('btnBattleCapture');
-  const mode = document.getElementById('battleCaptureMode');
-  const status = document.getElementById('battleCaptureStatus');
-  if (!btn || !mode || !status) return;
-  const capture = STATUS.battle_capture || {};
-  const active = !!capture.active;
-  btn.textContent = lh(active ? t('停止保存战斗报文') : t('开始保存战斗报文'));
-  btn.className = active ? 'btn btn-red' : 'btn btn-green';
-  mode.disabled = active;
-  if (active) {
-    status.textContent = lh(`正在保存：${capture.mode_label || capture.mode} · 已记录 ${capture.records || 0} 条\n${capture.file || ''}`);
-  } else if (capture.last_file) {
-    status.textContent = lh(`最近文件：${capture.last_file}`);
-  } else {
-    status.textContent = lh(t('未启用'));
-  }
-}
-async function toggleBattleCapture() {
-  try {
-    if (STATUS.battle_capture?.active) {
-      const r = await api('/api/exporter/battle-capture/stop', { method: 'POST' });
-      toast(r.message);
-    } else {
-      if (!STATUS.exporter_running) return toast(t('请先启动 Steam 抓包，再开启战斗报文保存'));
-      const mode = document.getElementById('battleCaptureMode').value;
-      const r = await api('/api/exporter/battle-capture/start', {
-        method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ mode })
-      });
-      toast(r.message);
-    }
-    await refreshStatus();
-  } catch (e) { toast(e.message); }
 }
 async function syncLatestData() {
   const btn = document.getElementById('btnSyncLatest');

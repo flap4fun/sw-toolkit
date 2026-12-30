@@ -499,27 +499,6 @@ fn write_json_atomic(path: &Path, value: &Value) -> Result<(), String> {
     write_file_atomic(path, text.as_bytes()).map_err(|e| format!("保存账号文件失败: {e}"))
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub enum BattleCaptureMode {
-    Next,
-    Continuous,
-}
-
-impl BattleCaptureMode {
-    fn label(self) -> &'static str {
-        match self {
-            BattleCaptureMode::Next => "仅下一场",
-            BattleCaptureMode::Continuous => "持续保存",
-        }
-    }
-}
-
-struct BattleCaptureState {
-    mode: BattleCaptureMode,
-    file: PathBuf,
-    records: usize,
-}
-
 pub struct ExporterController {
     pub running: Arc<AtomicBool>,
     pub logs: Arc<Mutex<Vec<String>>>,
@@ -528,8 +507,6 @@ pub struct ExporterController {
     snapshot: Mutex<Option<Value>>,
     last_export_at: Mutex<Option<String>>,
     live_updates: AtomicUsize,
-    battle_capture: Mutex<Option<BattleCaptureState>>,
-    last_battle_capture_file: Mutex<Option<PathBuf>>,
 }
 
 impl ExporterController {
@@ -542,8 +519,6 @@ impl ExporterController {
             snapshot: Mutex::new(None),
             last_export_at: Mutex::new(None),
             live_updates: AtomicUsize::new(0),
-            battle_capture: Mutex::new(None),
-            last_battle_capture_file: Mutex::new(None),
         }
     }
 
@@ -562,146 +537,6 @@ impl ExporterController {
 
     pub fn get_live_updates(&self) -> usize {
         self.live_updates.load(Ordering::SeqCst)
-    }
-
-    pub fn start_battle_capture(
-        &self,
-        data_dir: &Path,
-        mode: BattleCaptureMode,
-    ) -> Result<PathBuf, String> {
-        let mut guard = self
-            .battle_capture
-            .lock()
-            .map_err(|_| "战斗抓包状态锁不可用")?;
-        if guard.is_some() {
-            return Err("战斗报文保存已在运行，请先停止当前保存".to_string());
-        }
-        let dir = data_dir.join("battle_captures");
-        std::fs::create_dir_all(&dir).map_err(|e| format!("创建战斗报文目录失败: {e}"))?;
-        let stamp = Local::now().format("%Y-%m-%d_%H-%M-%S%.3f");
-        let suffix = match mode {
-            BattleCaptureMode::Next => "next",
-            BattleCaptureMode::Continuous => "continuous",
-        };
-        let file = dir.join(format!("battle_{stamp}_{suffix}.jsonl"));
-        std::fs::write(&file, b"").map_err(|e| format!("创建战斗报文文件失败: {e}"))?;
-        *guard = Some(BattleCaptureState {
-            mode,
-            file: file.clone(),
-            records: 0,
-        });
-        self.push_log(format!(
-            "开始保存战斗报文：{} ({})",
-            file.display(),
-            mode.label()
-        ));
-        Ok(file)
-    }
-
-    pub fn stop_battle_capture(&self) -> Option<PathBuf> {
-        let state = self.battle_capture.lock().ok().and_then(|mut g| g.take());
-        if let Some(state) = state {
-            if let Ok(mut guard) = self.last_battle_capture_file.lock() {
-                *guard = Some(state.file.clone());
-            }
-            self.push_log(format!(
-                "已停止保存战斗报文：{} · 共 {} 条",
-                state.file.display(),
-                state.records
-            ));
-            Some(state.file)
-        } else {
-            None
-        }
-    }
-
-    pub fn capture_battle_message(
-        &self,
-        hostname: &str,
-        request: &Value,
-        response: &Value,
-    ) -> Result<bool, String> {
-        let command = response
-            .get("command")
-            .and_then(Value::as_str)
-            .or_else(|| request.get("command").and_then(Value::as_str))
-            .unwrap_or("");
-        if !command.starts_with("Battle") {
-            return Ok(false);
-        }
-
-        let mut guard = self
-            .battle_capture
-            .lock()
-            .map_err(|_| "战斗抓包状态锁不可用")?;
-        let Some(state) = guard.as_mut() else {
-            return Ok(false);
-        };
-        let record = json!({
-            "captured_at": Local::now().to_rfc3339(),
-            "hostname": hostname,
-            "command": command,
-            "request": request,
-            "response": response,
-        });
-        let mut line =
-            serde_json::to_string(&record).map_err(|e| format!("序列化战斗报文失败: {e}"))?;
-        line.push('\n');
-        let mut file = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&state.file)
-            .map_err(|e| format!("打开战斗报文文件失败: {e}"))?;
-        file.write_all(line.as_bytes())
-            .map_err(|e| format!("写入战斗报文失败: {e}"))?;
-        file.flush()
-            .map_err(|e| format!("刷新战斗报文文件失败: {e}"))?;
-        state.records += 1;
-
-        if state.mode == BattleCaptureMode::Next && command.contains("Result") {
-            let finished = guard.take();
-            if let Some(finished) = finished {
-                if let Ok(mut last) = self.last_battle_capture_file.lock() {
-                    *last = Some(finished.file.clone());
-                }
-                self.push_log(format!(
-                    "已完成下一场战斗报文保存：{} · 共 {} 条",
-                    finished.file.display(),
-                    finished.records
-                ));
-            }
-        }
-        Ok(true)
-    }
-
-    pub fn battle_capture_status(&self) -> Value {
-        let active = self.battle_capture.lock().ok().and_then(|g| {
-            g.as_ref().map(|state| {
-                json!({
-                    "active": true,
-                    "mode": state.mode,
-                    "mode_label": state.mode.label(),
-                    "records": state.records,
-                    "file": state.file,
-                })
-            })
-        });
-        let last_file = self
-            .last_battle_capture_file
-            .lock()
-            .ok()
-            .and_then(|g| g.clone());
-        match active {
-            Some(active) => active,
-            None => json!({
-                "active": false,
-                "mode": null,
-                "mode_label": null,
-                "records": 0,
-                "file": null,
-                "last_file": last_file,
-            }),
-        }
     }
 
     pub fn store_login_snapshot(
@@ -776,7 +611,6 @@ impl ExporterController {
 
     pub fn stop(&self) {
         if self.running.swap(false, Ordering::SeqCst) {
-            self.stop_battle_capture();
             self.stop_notify.notify_waiters();
             if remove_hosts().is_ok() {
                 self.push_log("已停止抓包代理并自动还原 Windows hosts 文件。");
@@ -1101,11 +935,6 @@ async fn handle_conn(
                     .unwrap_or("unknown")
                     .to_string();
                 let request_value = decrypt_response(&req_body).unwrap_or(Value::Null);
-                if cmd.starts_with("Battle") {
-                    if let Err(e) = ctrl.capture_battle_message(&hostname, &request_value, &val) {
-                        ctrl.push_log(format!("保存战斗报文失败: {e}"));
-                    }
-                }
                 ctrl.push_log(format!("[{hostname}] 捕获 API 指令: {cmd}"));
                 if cmd == "HubUserLogin" || cmd == "GuestLogin" {
                     let wname = val
@@ -1332,124 +1161,6 @@ mod tests {
         assert_eq!(controller.get_live_updates(), 1);
         assert!(controller.get_last_export_at().is_some());
 
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn battle_capture_next_saves_one_battle_then_stops() {
-        let dir = std::env::var_os("TMPDIR")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join(format!("sw-battle-capture-next-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-
-        let controller = ExporterController::new();
-        let file = controller
-            .start_battle_capture(&dir, BattleCaptureMode::Next)
-            .unwrap();
-        controller
-            .capture_battle_message(
-                "summonerswar-cn-lb.qpyou.cn",
-                &json!({ "command": "BattleDungeonStart", "battle_id": 1 }),
-                &json!({ "command": "BattleDungeonStart", "battle_id": 1 }),
-            )
-            .unwrap();
-        controller
-            .capture_battle_message(
-                "summonerswar-cn-lb.qpyou.cn",
-                &json!({ "command": "BattleDungeonResult_V2", "battle_id": 1 }),
-                &json!({ "command": "BattleDungeonResult_V2", "battle_id": 1, "win_lose": 1 }),
-            )
-            .unwrap();
-        controller
-            .capture_battle_message(
-                "summonerswar-cn-lb.qpyou.cn",
-                &json!({ "command": "BattleDungeonResult_V2", "battle_id": 2 }),
-                &json!({ "command": "BattleDungeonResult_V2", "battle_id": 2, "win_lose": 1 }),
-            )
-            .unwrap();
-
-        let text = std::fs::read_to_string(&file).unwrap();
-        let lines: Vec<Value> = text
-            .lines()
-            .map(|line| serde_json::from_str(line).unwrap())
-            .collect();
-        assert_eq!(lines.len(), 2);
-        assert_eq!(lines[0]["command"], "BattleDungeonStart");
-        assert_eq!(lines[1]["command"], "BattleDungeonResult_V2");
-        assert_eq!(lines[1]["response"]["win_lose"], 1);
-        let status = controller.battle_capture_status();
-        assert_eq!(status["active"], false);
-        assert_eq!(status["last_file"], file.to_string_lossy().as_ref());
-
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn battle_capture_continuous_saves_until_stopped() {
-        let dir = std::env::var_os("TMPDIR")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join(format!(
-                "sw-battle-capture-continuous-{}",
-                std::process::id()
-            ));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-
-        let controller = ExporterController::new();
-        let file = controller
-            .start_battle_capture(&dir, BattleCaptureMode::Continuous)
-            .unwrap();
-        for battle_id in 1..=2 {
-            controller
-                .capture_battle_message(
-                    "summonerswar-cn-lb.qpyou.cn",
-                    &json!({ "command": "BattleDungeonResult_V2", "battle_id": battle_id }),
-                    &json!({ "command": "BattleDungeonResult_V2", "battle_id": battle_id, "win_lose": 1 }),
-                )
-                .unwrap();
-        }
-        assert_eq!(controller.battle_capture_status()["active"], true);
-        assert_eq!(controller.battle_capture_status()["records"], 2);
-        assert_eq!(controller.stop_battle_capture(), Some(file.clone()));
-        controller
-            .capture_battle_message(
-                "summonerswar-cn-lb.qpyou.cn",
-                &json!({ "command": "BattleDungeonResult_V2", "battle_id": 3 }),
-                &json!({ "command": "BattleDungeonResult_V2", "battle_id": 3, "win_lose": 1 }),
-            )
-            .unwrap();
-
-        let text = std::fs::read_to_string(&file).unwrap();
-        assert_eq!(text.lines().count(), 2);
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn battle_capture_ignores_non_battle_commands() {
-        let dir = std::env::var_os("TMPDIR")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join(format!("sw-battle-capture-ignore-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-
-        let controller = ExporterController::new();
-        let file = controller
-            .start_battle_capture(&dir, BattleCaptureMode::Continuous)
-            .unwrap();
-        let saved = controller
-            .capture_battle_message(
-                "summonerswar-cn-lb.qpyou.cn",
-                &json!({ "command": "UpgradeRune_v2", "rune_id": 1 }),
-                &json!({ "command": "UpgradeRune_v2", "rune_id": 1 }),
-            )
-            .unwrap();
-        assert!(!saved);
-        assert_eq!(std::fs::read_to_string(&file).unwrap(), "");
-        controller.stop_battle_capture();
         let _ = std::fs::remove_dir_all(dir);
     }
 }
